@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>منصة كورسات الطلاب</title>
+<meta name="description" content="منصة تعليمية للطلاب والمدرسين وأولياء الأمور: كورسات، اشتراكات، ومتابعة تقدم الطالب.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" href="#/" data-nav="home"><span class="logo-mark">م</span> منصة الكورسات</a>
+    <nav class="main-nav">
+      <a href="#/" data-nav="home">الرئيسية</a>
+      <a href="#/courses" data-nav="courses">الكورسات</a>
+      <a href="#/teachers" data-nav="teachers">المدرسون</a>
+    </nav>
+    <form class="header-search" id="headerSearch">
+      <input type="search" id="headerSearchInput" placeholder="ابحث عن كورس أو مادة…" aria-label="بحث">
+      <button type="submit">بحث</button>
+    </form>
+    <div class="header-actions" id="headerActions"></div>
+  </div>
+</header>
+
+<main id="app" class="container"></main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <div class="logo"><span class="logo-mark">م</span> منصة الكورسات</div>
+      <p>منصة تعليمية تجمع الطالب والمدرس وولي الأمر في مكان واحد: كورسات منظمة، ومتابعة واضحة لتقدم الطالب.</p>
+    </div>
+    <div>
+      <h4>المنصة</h4>
+      <a href="#/courses">تصفح الكورسات</a>
+      <a href="#/teachers">المدرسون</a>
+      <a href="#/auth">إنشاء حساب</a>
+    </div>
+    <div>
+      <h4>الأدوار</h4>
+      <a href="#/auth?role=student">حساب طالب</a>
+      <a href="#/auth?role=teacher">حساب مدرس</a>
+      <a href="#/auth?role=parent">حساب ولي أمر</a>
+    </div>
+    <div>
+      <h4>ملحوظة</h4>
+      <p>هذه نسخة تجريبية ثابتة: البيانات الوهمية وحساباتك محفوظة في متصفحك فقط (localStorage)، وليست على خادم.</p>
+    </div>
+  </div>
+  <div class="container footer-bottom">© 2026 منصة كورسات الطلاب — نسخة تجريبية</div>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
