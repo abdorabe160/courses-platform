@@ -4,58 +4,99 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>منصة كورسات الطلاب</title>
-<meta name="description" content="منصة تعليمية للطلاب والمدرسين وأولياء الأمور: كورسات، اشتراكات، ومتابعة تقدم الطالب.">
+<title>منصة الكورسات — منصة تعليمية للثانوية العامة</title>
+<meta name="description" content="منصة الكورسات التعليمية: كورسات للثانوية العامة في الرياضيات والفيزياء والكيمياء والأحياء واللغة العربية والإنجليزية، مع متابعة تقدم للطالب وولي الأمر.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
 <header class="site-header">
   <div class="container header-inner">
-    <a class="logo" href="#/" data-nav="home"><span class="logo-mark">م</span> منصة الكورسات</a>
-    <nav class="main-nav">
-      <a href="#/" data-nav="home">الرئيسية</a>
+    <a class="logo" href="#/" aria-label="منصة الكورسات — الرئيسية">
+      <span class="logo-mark"><i data-lucide="graduation-cap"></i></span>
+      <span class="logo-text">منصة الكورسات</span>
+    </a>
+
+    <nav class="main-nav" aria-label="التنقل الرئيسي">
       <a href="#/courses" data-nav="courses">الكورسات</a>
+      <a href="#/subjects" data-nav="subjects">المواد</a>
       <a href="#/teachers" data-nav="teachers">المدرسون</a>
     </nav>
-    <form class="header-search" id="headerSearch">
-      <input type="search" id="headerSearchInput" placeholder="ابحث عن كورس أو مادة…" aria-label="بحث">
+
+    <form class="header-search" id="headerSearch" role="search">
+      <i data-lucide="search" class="search-icon"></i>
+      <input type="search" id="headerSearchInput" placeholder="ابحث عن كورس أو مادة أو مدرس…" aria-label="ابحث عن كورس">
       <button type="submit">بحث</button>
     </form>
+
     <div class="header-actions" id="headerActions"></div>
   </div>
 </header>
 
-<main id="app" class="container"></main>
+<main id="app"></main>
 
 <footer class="site-footer">
   <div class="container footer-grid">
-    <div>
-      <div class="logo"><span class="logo-mark">م</span> منصة الكورسات</div>
-      <p>منصة تعليمية تجمع الطالب والمدرس وولي الأمر في مكان واحد: كورسات منظمة، ومتابعة واضحة لتقدم الطالب.</p>
+    <div class="footer-brand">
+      <a class="logo logo-light" href="#/">
+        <span class="logo-mark"><i data-lucide="graduation-cap"></i></span>
+        <span class="logo-text">منصة الكورسات</span>
+      </a>
+      <p>كورسات منظمة للثانوية العامة بشرح مبسّط وتدريبات ومراجعات، ومتابعة واضحة لتقدم الطالب يقدر يشوفها ولي الأمر.</p>
+      <div class="footer-social">
+        <a href="#/" aria-label="يوتيوب"><i data-lucide="youtube"></i></a>
+        <a href="#/" aria-label="فيسبوك"><i data-lucide="facebook"></i></a>
+        <a href="#/" aria-label="إنستجرام"><i data-lucide="instagram"></i></a>
+        <a href="#/" aria-label="تويتر"><i data-lucide="twitter"></i></a>
+      </div>
     </div>
+
     <div>
       <h4>المنصة</h4>
-      <a href="#/courses">تصفح الكورسات</a>
+      <a href="#/courses">الكورسات</a>
+      <a href="#/subjects">المواد</a>
       <a href="#/teachers">المدرسون</a>
-      <a href="#/auth">إنشاء حساب</a>
+      <a href="#/register">إنشاء حساب مجاني</a>
+      <a href="#/login">تسجيل الدخول</a>
     </div>
+
     <div>
-      <h4>الأدوار</h4>
-      <a href="#/auth?role=student">حساب طالب</a>
-      <a href="#/auth?role=teacher">حساب مدرس</a>
-      <a href="#/auth?role=parent">حساب ولي أمر</a>
+      <h4>المواد</h4>
+      <a href="#/courses?subject=رياضيات">رياضيات</a>
+      <a href="#/courses?subject=فيزياء">فيزياء</a>
+      <a href="#/courses?subject=كيمياء">كيمياء</a>
+      <a href="#/courses?subject=أحياء">أحياء</a>
+      <a href="#/courses?subject=لغة عربية">لغة عربية</a>
+      <a href="#/courses?subject=لغة إنجليزية">لغة إنجليزية</a>
     </div>
+
     <div>
-      <h4>ملحوظة</h4>
-      <p>هذه نسخة تجريبية ثابتة: البيانات الوهمية وحساباتك محفوظة في متصفحك فقط (localStorage)، وليست على خادم.</p>
+      <h4>الحسابات</h4>
+      <a href="#/register?role=student">حساب طالب</a>
+      <a href="#/register?role=teacher">حساب مدرس</a>
+      <a href="#/register?role=parent">حساب ولي أمر</a>
+      <a href="#/dashboard">لوحة التحكم</a>
+    </div>
+
+    <div>
+      <h4>تواصل معنا</h4>
+      <p class="footer-contact"><i data-lucide="mail"></i> support@example.com</p>
+      <p class="footer-contact"><i data-lucide="phone"></i> <span dir="ltr">0100 000 0000</span></p>
+      <p class="footer-note">نسخة ثابتة تجريبية: الحسابات والاشتراكات والتقدم محفوظة في متصفحك فقط، وليست على خادم.</p>
     </div>
   </div>
-  <div class="container footer-bottom">© 2026 منصة كورسات الطلاب — نسخة تجريبية</div>
+  <div class="container footer-bottom">
+    <span>© 2026 منصة الكورسات — نسخة تجريبية</span>
+    <span>كل البيانات المعروضة تجريبية</span>
+  </div>
 </footer>
 
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

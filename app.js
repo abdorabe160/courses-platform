@@ -1,460 +1,1397 @@
 "use strict";
-/* منصة كورسات الطلاب — نسخة ثابتة تجريبية، البيانات في localStorage */
-const DB_KEY = "courses-platform-v1";
+/* منصة الكورسات — نسخة ثابتة تجريبية.
+   كل البيانات (حسابات، اشتراكات، تقدم) محفوظة في localStorage عند الزائر فقط. */
+
+const DB_KEY = "coursesPlatformMuseReplicaV1";
+
 const SUBJECTS = [
-  { name: "رياضيات", icon: "∑", color: "#2563eb" },
-  { name: "لغة عربية", icon: "ض", color: "#0f6b4f" },
-  { name: "لغة إنجليزية", icon: "A", color: "#7c3aed" },
-  { name: "فيزياء", icon: "⚛", color: "#b45309" },
-  { name: "كيمياء", icon: "⚗", color: "#0e7490" },
-  { name: "أحياء", icon: "❀", color: "#15803d" },
+  { name: "رياضيات", icon: "sigma", color: "#2563eb" },
+  { name: "فيزياء", icon: "atom", color: "#0d9488" },
+  { name: "كيمياء", icon: "flask-conical", color: "#7c3aed" },
+  { name: "أحياء", icon: "leaf", color: "#16a34a" },
+  { name: "لغة عربية", icon: "book-open", color: "#b45309" },
+  { name: "لغة إنجليزية", icon: "languages", color: "#db2777" }
 ];
-const GRADES = ["الصف الأول الثانوي", "الصف الثاني الثانوي", "الصف الثالث الثانوي", "الصف الثالث الإعدادي"];
+const GRADES = ["الصف الأول الثانوي", "الصف الثاني الثانوي", "الصف الثالث الثانوي"];
+const COVER_COLORS = ["#2563eb", "#0f62d6", "#0d9488", "#16a34a", "#b45309", "#db2777", "#7c3aed", "#0f766e", "#c2410c", "#334155"];
+const ROLE_LABELS = { student: "طالب", teacher: "مدرس", parent: "ولي أمر" };
 
-function seed() {
-  const teachers = [
-    { id: "t1", role: "teacher", name: "أ. محمود الشاذلي", email: "teacher@demo.local", pass: "demo", bio: "مدرس رياضيات بخبرة 12 سنة في الثانوية العامة." },
-    { id: "t2", role: "teacher", name: "أ. سارة عبد الرحمن", email: "sara@demo.local", pass: "demo", bio: "مدرسة لغة إنجليزية، متخصصة في التأسيس والجرامر." },
-    { id: "t3", role: "teacher", name: "أ. كريم ناصر", email: "karim@demo.local", pass: "demo", bio: "مدرس فيزياء وكيمياء للمرحلة الثانوية." },
-    { id: "t4", role: "teacher", name: "أ. هبة مصطفى", email: "heba@demo.local", pass: "demo", bio: "مدرسة لغة عربية وأحياء." },
-  ];
-  const courses = [
-    { id: "c1", teacherId: "t1", title: "رياضيات الصف الثالث الثانوي — تفاضل وتكامل", subject: "رياضيات", grade: "الصف الثالث الثانوي", price: 350, desc: "شرح كامل للتفاضل والتكامل مع تدريبات على نظام الامتحان الحديث ومراجعات دورية.", lessons: [
-      { id: "l1", title: "مقدمة: النهايات وفكرة الاشتقاق", mins: 32, yt: "" },
-      { id: "l2", title: "قواعد الاشتقاق وتطبيقاتها", mins: 45, yt: "" },
-      { id: "l3", title: "التكامل غير المحدد وطرق التعويض", mins: 50, yt: "" },
-    ]},
-    { id: "c2", teacherId: "t1", title: "جبر وهندسة فراغية — الصف الثاني الثانوي", subject: "رياضيات", grade: "الصف الثاني الثانوي", price: 250, desc: "تأسيس قوي في الجبر والهندسة الفراغية خطوة بخطوة مع واجبات بعد كل درس.", lessons: [
-      { id: "l4", title: "المصفوفات والمحددات", mins: 40, yt: "" },
-      { id: "l5", title: "الهندسة الفراغية: المستقيم والمستوى", mins: 38, yt: "" },
-    ]},
-    { id: "c3", teacherId: "t2", title: "إنجليزي الصف الثالث الثانوي — جرامر وقطع فهم", subject: "لغة إنجليزية", grade: "الصف الثالث الثانوي", price: 300, desc: "جرامر المنهج كاملًا بخرائط ذهنية، وتدريب مكثف على قطع الفهم والترجمة.", lessons: [
-      { id: "l6", title: "Passive Voice — المبني للمجهول", mins: 35, yt: "" },
-      { id: "l7", title: "ازاي تحل قطعة الفهم في 10 دقايق", mins: 28, yt: "" },
-    ]},
-    { id: "c4", teacherId: "t3", title: "فيزياء الصف الثالث الثانوي — كهربية حديثة", subject: "فيزياء", grade: "الصف الثالث الثانوي", price: 320, desc: "التيار الكهربي وقانونا كيرشوف والكهربية الحديثة بتجارب مبسطة وأسئلة امتحانات.", lessons: [
-      { id: "l8", title: "قانون أوم للدوائر المغلقة", mins: 42, yt: "" },
-      { id: "l9", title: "قانونا كيرشوف وحل الدوائر المعقدة", mins: 47, yt: "" },
-    ]},
-    { id: "c5", teacherId: "t4", title: "نحو الصف الأول الثانوي من الصفر", subject: "لغة عربية", grade: "الصف الأول الثانوي", price: 200, desc: "تأسيس النحو من أول الجملة الاسمية لحد الإعراب الكامل بأمثلة من الامتحانات.", lessons: [
-      { id: "l10", title: "الجملة الاسمية ونواسخها", mins: 30, yt: "" },
-    ]},
-    { id: "c6", teacherId: "t4", title: "أحياء الصف الثاني الثانوي — الخلية والوراثة", subject: "أحياء", grade: "الصف الثاني الثانوي", price: 220, desc: "شرح الخلية والانقسام والوراثة برسومات توضيحية وملخصات لكل فصل.", lessons: [
-      { id: "l11", title: "تركيب الخلية ووظائف العضيات", mins: 36, yt: "" },
-    ]},
-  ];
-  const users = [
-    ...teachers,
-    { id: "s1", role: "student", name: "يوسف أحمد", email: "student@demo.local", pass: "demo", code: "STU-DEMO7K-9Q2XW4", grade: "الصف الثالث الثانوي" },
-    { id: "s2", role: "student", name: "مريم خالد", email: "mariam@demo.local", pass: "demo", code: "STU-MARYAM-8K3PZ1", grade: "الصف الثاني الثانوي" },
-    { id: "p1", role: "parent", name: "أحمد محمد (ولي أمر)", email: "parent@demo.local", pass: "demo", childId: "s1" },
-  ];
+function seedData() {
   return {
-    users, courses,
-    enrollments: [ { studentId: "s1", courseId: "c1", at: "2026-12-20" }, { studentId: "s1", courseId: "c3", at: "2026-12-22" }, { studentId: "s2", courseId: "c2", at: "2026-12-21" } ],
-    progress: [ { studentId: "s1", lessonId: "l1", done: true, at: "2026-12-28" }, { studentId: "s1", lessonId: "l2", done: true, at: "2026-12-29" }, { studentId: "s1", lessonId: "l6", done: true, at: "2026-12-30" } ],
-    session: null,
+    users: [
+      { id: "t1", role: "teacher", name: "أ. كريم الشاذلي", subject: "رياضيات",
+        bio: "مدرّس رياضيات للمرحلة الثانوية، شرح مبسّط وحل تدريبات كتير.",
+        phone: "01000000011", password: "demo123", color: "#2563eb" },
+      { id: "t2", role: "teacher", name: "د. سارة محمود", subject: "فيزياء وكيمياء",
+        bio: "مدرّسة علوم للثانوية العامة، بتربط القوانين بأمثلة من الحياة.",
+        phone: "01000000012", password: "demo123", color: "#0d9488" },
+      { id: "t3", role: "teacher", name: "أ. أحمد النجار", subject: "لغة عربية",
+        bio: "مدرّس لغة عربية ونحو، تأسيس من الصفر لحد الإتقان.",
+        phone: "01000000013", password: "demo123", color: "#b45309" },
+      { id: "t4", role: "teacher", name: "مس منى رشاد", subject: "لغة إنجليزية",
+        bio: "مدرّسة إنجليزي، جرامر ومحادثة بأسلوب بسيط.",
+        phone: "01000000014", password: "demo123", color: "#db2777" },
+
+      { id: "s1", role: "student", name: "يوسف أحمد (طالب تجريبي)", phone: "01000000001",
+        password: "demo123", code: "STU-DEMO7K-9Q2XW4", grade: "الصف الأول الثانوي",
+        subscriptions: [1, 2, 5], watched: [1, 2, 3, 4], completed: [1, 2, 4],
+        watchLog: [
+          { lessonId: 1, at: "2026-12-28T18:30:00" },
+          { lessonId: 2, at: "2026-12-29T19:05:00" },
+          { lessonId: 3, at: "2026-12-30T20:15:00" },
+          { lessonId: 4, at: "2026-12-31T17:40:00" }
+        ] },
+      { id: "s2", role: "student", name: "مريم خالد (طالبة تجريبية)", phone: "01000000002",
+        password: "demo123", code: "STU-DEMO3M-8R5TZ1", grade: "الصف الأول الثانوي",
+        subscriptions: [1, 3], watched: [], completed: [], watchLog: [] },
+
+      { id: "p1", role: "parent", name: "أبو يوسف (ولي أمر تجريبي)", phone: "01000000003",
+        password: "demo123", children: ["s1"] }
+    ],
+    courses: [
+      { id: 1, teacherId: "t1", subject: "رياضيات", grade: "الصف الأول الثانوي", price: 250, color: "#2563eb",
+        title: "رياضيات أولى ثانوي — الترم الأول",
+        description: "شرح كامل لجبر وهندسة وحساب مثلثات أولى ثانوي مع حل تدريبات ومراجعة ليلة الامتحان." },
+      { id: 2, teacherId: "t2", subject: "فيزياء", grade: "الصف الأول الثانوي", price: 300, color: "#0d9488",
+        title: "فيزياء أولى ثانوي من الصفر",
+        description: "مدخل لعلم الفيزياء والقياس والحركة وقوانين نيوتن بأمثلة عملية ومسائل محلولة." },
+      { id: 3, teacherId: "t3", subject: "لغة عربية", grade: "الصف الثالث الثانوي", price: 200, color: "#b45309",
+        title: "تأسيس النحو للثانوية العامة",
+        description: "النحو من الصفر: أقسام الكلمة، علامات الإعراب، التوابع، والممنوع من الصرف مع تطبيقات امتحانية." },
+      { id: 4, teacherId: "t4", subject: "لغة إنجليزية", grade: "الصف الأول الثانوي", price: 180, color: "#db2777",
+        title: "English Grammar — تأسيس الجرامر",
+        description: "قواعد الإنجليزي الأساسية بأسلوب بسيط: الأزمنة، تكوين السؤال والنفي، وتدريبات فورية." },
+      { id: 5, teacherId: "t2", subject: "كيمياء", grade: "الصف الأول الثانوي", price: 220, color: "#7c3aed",
+        title: "علوم متكاملة أولى ثانوي",
+        description: "التفاعلات الكيميائية وطبقات الغلاف الجوي والأوزون ضمن منهج العلوم المتكاملة." },
+      { id: 6, teacherId: "t2", subject: "أحياء", grade: "الصف الأول الثانوي", price: 150, color: "#16a34a",
+        title: "أحياء — الخلية وعضياتها",
+        description: "تركيب الخلية ووظائف العضيات والفرق بين الخلية النباتية والحيوانية." }
+    ],
+    lessons: [
+      { id: 1, courseId: 1, title: "معادلات المستقيم بمعلومية الميل", duration: 35, free: true,
+        url: "https://www.youtube.com/watch?v=qHfm3lsLggQ" },
+      { id: 2, courseId: 1, title: "الزوايا المنتسبة — حساب المثلثات", duration: 40, free: false,
+        url: "https://www.youtube.com/watch?v=d29njQ09WkM" },
+      { id: 3, courseId: 1, title: "مراجعة ليلة الامتحان — جبر وهندسة ومثلثات", duration: 120, free: false,
+        url: "https://www.youtube.com/watch?v=BtRbk7u51wQ" },
+      { id: 4, courseId: 2, title: "أهمية علم الفيزياء في حياتنا", duration: 25, free: true,
+        url: "https://www.youtube.com/watch?v=CEhkGHCVDKQ" },
+      { id: 5, courseId: 2, title: "القياس والكميات الأساسية والمشتقة", duration: 45, free: false,
+        url: "https://www.youtube.com/watch?v=xN27NpF8Nx4" },
+      { id: 6, courseId: 3, title: "تأسيس النحو من الصفر — تعلّم الإعراب بسهولة", duration: 30, free: true,
+        url: "https://www.youtube.com/watch?v=TTTDrm-sIzI" },
+      { id: 7, courseId: 3, title: "التوابع: النعت والبدل والعطف والتوكيد", duration: 30, free: false,
+        url: "https://www.youtube.com/watch?v=PHLQQhXrCKo" },
+      { id: 8, courseId: 3, title: "الممنوع من الصرف والأسماء الخمسة", duration: 35, free: false,
+        url: "https://www.youtube.com/watch?v=OMmuAVfqI18" },
+      { id: 9, courseId: 4, title: "Present Simple — المضارع البسيط", duration: 20, free: true,
+        url: "https://www.youtube.com/watch?v=rKeQ1wBKGUY" },
+      { id: 10, courseId: 5, title: "التفاعلات الكيميائية في الغلاف الجوي", duration: 40, free: true,
+        url: "https://www.youtube.com/watch?v=l5_yIcWGfWY" },
+      { id: 11, courseId: 6, title: "الخلية — المدينة اللي جواك", duration: 15, free: true,
+        url: "https://www.youtube.com/watch?v=Vbo5fpbbLZM" }
+    ],
+    sessionUserId: null
   };
 }
-function load() {
-  try { const raw = localStorage.getItem(DB_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
-  const db = seed(); save(db); return db;
-}
-function save(db) { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {} }
-let db = load();
-const $ = (s, el) => (el || document).querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const me = () => db.users.find((u) => u.id === db.session) || null;
-const teacherOf = (c) => db.users.find((u) => u.id === c.teacherId);
-const subjectOf = (name) => SUBJECTS.find((s) => s.name === name) || { icon: "📚", color: "#0f6b4f" };
-const enrolled = (sid, cid) => db.enrollments.some((e) => e.studentId === sid && e.courseId === cid);
-const lessonDone = (sid, lid) => db.progress.some((p) => p.studentId === sid && p.lessonId === lid && p.done);
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; setTimeout(() => (t.hidden = true), 2600); }
-function uid(p) { return p + Math.random().toString(36).slice(2, 9); }
-function studentCode() { const r = () => Math.random().toString(36).slice(2, 6).toUpperCase(); return "STU-" + r() + "-" + r(); }
-function ytId(url) { const m = String(url || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/); return m ? m[1] : ""; }
 
-function courseCard(c) {
-  const s = subjectOf(c.subject), t = teacherOf(c);
-  return `<article class="card">
-    <div class="cover" style="background:${s.color}">${s.icon}</div>
-    <div class="card-body">
-      <div class="badges"><span class="badge">${esc(c.subject)}</span><span class="badge grey">${esc(c.grade)}</span></div>
-      <h3><a href="#/course/${c.id}">${esc(c.title)}</a></h3>
-      <div class="meta">${esc(t ? t.name : "")} · ${c.lessons.length} درس</div>
-      <div class="price-row"><span class="price">${c.price} <small>جنيه</small></span>
-      <a class="btn small" href="#/course/${c.id}">عرض الكورس</a></div>
-    </div></article>`;
+let db = loadDb();
+
+function loadDb() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.courses) && Array.isArray(parsed.lessons)) {
+        return parsed;
+      }
+    }
+  } catch (e) { /* بيانات تالفة: نبدأ من البذرة */ }
+  const fresh = seedData();
+  try { localStorage.setItem(DB_KEY, JSON.stringify(fresh)); } catch (e) {}
+  return fresh;
+}
+function saveDb() {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
 }
 
-function renderHeader() {
-  const u = me(), box = $("#headerActions");
-  if (!u) { box.innerHTML = `<a class="btn ghost small" href="#/auth">دخول</a><a class="btn small" href="#/auth">سجّل مجانًا</a>`; return; }
-  const dash = u.role === "teacher" ? "#/teacher" : u.role === "parent" ? "#/parent" : "#/student";
-  box.innerHTML = `<a class="btn ghost small" href="${dash}">لوحتي</a>
-    <span class="meta">${esc(u.name)}</span>
-    <button class="btn small danger" id="logoutBtn">خروج</button>`;
-  $("#logoutBtn").onclick = () => { db.session = null; save(db); location.hash = "#/"; render(); };
-}
+/* ---------- أدوات ---------- */
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
-function viewHome() {
-  const totalLessons = db.courses.reduce((a, c) => a + c.lessons.length, 0);
-  const teachers = db.users.filter((u) => u.role === "teacher");
-  return `
-  <section class="hero">
-    <h1>اتعلم من أفضل المدرسين، وتابع تقدمك درس بدرس</h1>
-    <p>كورسات منظمة للمرحلة الثانوية والإعدادية، ولوحة متابعة لولي الأمر يشوف منها ابنه اشترك في إيه وشاف إيه.</p>
-    <form class="hero-search" id="heroSearch"><input id="heroSearchInput" placeholder="دوّر على مادة أو كورس…"><button>ابحث</button></form>
-  </section>
-  <div class="stats">
-    <div class="stat"><b>${db.courses.length}</b><span>كورس متاح</span></div>
-    <div class="stat"><b>${teachers.length}</b><span>مدرس</span></div>
-    <div class="stat"><b>${totalLessons}</b><span>درس فيديو</span></div>
-    <div class="stat"><b>3</b><span>أدوار: طالب ومدرس وولي أمر</span></div>
-  </div>
-  <section class="block"><h2>تصفح حسب المادة</h2><p class="sub">اختار المادة وشوف كورساتها</p>
-    <div class="subjects">${SUBJECTS.map((s) => {
-      const n = db.courses.filter((c) => c.subject === s.name).length;
-      return `<button class="subject" data-subject="${esc(s.name)}"><span class="ic" style="color:${s.color}">${s.icon}</span>${esc(s.name)}<small>${n} كورس</small></button>`;
-    }).join("")}</div>
-  </section>
-  <section class="block"><h2>أحدث الكورسات</h2><p class="sub">ابدأ الاشتراك في دقيقة، والدروس متاحة فورًا</p>
-    <div class="grid">${db.courses.map(courseCard).join("")}</div>
-  </section>
-  <section class="block"><h2>المدرسون</h2><p class="sub">كل مدرس له لوحته الخاصة وكورساته</p>
-    <div class="grid">${teachers.map((t) => `<article class="card"><div class="card-body">
-      <div class="teacher-head"><div class="avatar">${esc(t.name.replace("أ. ", "").charAt(0))}</div>
-      <div><h3 style="margin:0">${esc(t.name)}</h3><div class="meta">${db.courses.filter((c) => c.teacherId === t.id).length} كورس</div></div></div>
-      <p class="meta">${esc(t.bio || "")}</p></div></article>`).join("")}</div>
-  </section>`;
+function esc(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-
-let catalogState = { q: "", subjects: new Set(), grades: new Set() };
-function viewCatalog() {
-  const list = db.courses.filter((c) =>
-    (!catalogState.q || (c.title + c.subject).includes(catalogState.q)) &&
-    (!catalogState.subjects.size || catalogState.subjects.has(c.subject)) &&
-    (!catalogState.grades.size || catalogState.grades.has(c.grade)));
-  return `<div class="page-head"><h1>كل الكورسات</h1><p>${list.length} كورس مطابق</p></div>
-  <div class="catalog">
-    <aside class="filters">
-      <h3>المادة</h3>
-      ${SUBJECTS.map((s) => `<label><input type="checkbox" data-f="subject" value="${esc(s.name)}" ${catalogState.subjects.has(s.name) ? "checked" : ""}> ${esc(s.name)}</label>`).join("")}
-      <hr><h3>الصف الدراسي</h3>
-      ${GRADES.map((g) => `<label><input type="checkbox" data-f="grade" value="${esc(g)}" ${catalogState.grades.has(g) ? "checked" : ""}> ${esc(g)}</label>`).join("")}
-    </aside>
-    <div>${list.length ? `<div class="grid">${list.map(courseCard).join("")}</div>` : `<div class="empty">لا توجد كورسات مطابقة للفلاتر دي.</div>`}</div>
-  </div>`;
+function icon(name, cls) {
+  return '<i data-lucide="' + esc(name) + '"' + (cls ? ' class="' + esc(cls) + '"' : "") + "></i>";
 }
-
-function viewCourse(id) {
-  const c = db.courses.find((x) => x.id === id);
-  if (!c) return `<div class="empty" style="margin:30px 0">الكورس ده مش موجود.</div>`;
-  const u = me(), t = teacherOf(c), s = subjectOf(c.subject);
-  const isEnrolled = u && u.role === "student" && enrolled(u.id, c.id);
-  const doneCount = u && u.role === "student" ? c.lessons.filter((l) => lessonDone(u.id, l.id)).length : 0;
-  return `<div class="page-head">
-      <div class="badges"><span class="badge">${esc(c.subject)}</span><span class="badge grey">${esc(c.grade)}</span></div>
-      <h1>${esc(c.title)}</h1><p>${esc(c.desc)}</p>
-      <p class="meta">المدرس: ${esc(t ? t.name : "")} · ${c.lessons.length} درس</p>
-    </div>
-    <div class="course-layout">
-      <div class="panel"><h2>دروس الكورس</h2>
-        ${c.lessons.map((l, i) => `<div class="lesson"><span class="n">${i + 1}</span>
-          <div class="grow"><b>${esc(l.title)}</b><div class="meta">${l.mins || ""} ${l.mins ? "دقيقة" : ""}</div></div>
-          ${u && u.role === "student" && lessonDone(u.id, l.id) ? `<span class="done">✓ تمت مشاهدته</span>` : ""}
-          ${isEnrolled ? `<a class="btn small" href="#/watch/${c.id}/${l.id}">شاهد</a>` : ""}
-        </div>`).join("") || `<p class="meta">لسه مفيش دروس في الكورس ده.</p>`}
-      </div>
-      <aside class="panel enroll-card">
-        <div class="cover" style="background:${s.color};border-radius:8px;height:110px;margin-bottom:12px">${s.icon}</div>
-        <div class="price" style="font-size:1.5rem">${c.price} <small>جنيه</small></div>
-        ${isEnrolled ? `<p class="meta">أنت مشترك في الكورس ده. تقدمك: ${doneCount} من ${c.lessons.length} درس</p>
-          <div class="progress"><i style="width:${c.lessons.length ? Math.round(doneCount / c.lessons.length * 100) : 0}%"></i></div>`
-        : u && u.role === "student" ? `<button class="btn" id="enrollBtn" style="width:100%">اشترك الآن</button><p class="meta">الاشتراك بيتفعل فورًا في النسخة التجريبية من غير دفع.</p>`
-        : `<a class="btn" href="#/auth?role=student" style="width:100%">سجّل كطالب واشترك</a>`}
-      </aside>
-    </div>`;
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
 }
-
-function viewWatch(courseId, lessonId) {
-  const u = me();
-  if (!u || u.role !== "student") return `<div class="empty" style="margin:30px 0">لازم تسجل دخول كطالب عشان تتفرج. <a href="#/auth?role=student">دخول</a></div>`;
-  const c = db.courses.find((x) => x.id === courseId);
-  const l = c && c.lessons.find((x) => x.id === lessonId);
-  if (!c || !l) return `<div class="empty" style="margin:30px 0">الدرس ده مش موجود.</div>`;
-  if (!enrolled(u.id, c.id)) return `<div class="empty" style="margin:30px 0">أنت مش مشترك في الكورس ده. <a href="#/course/${c.id}">اشترك من صفحة الكورس</a></div>`;
-  const vid = ytId(l.yt);
-  return `<div class="page-head"><p class="meta"><a href="#/course/${c.id}">${esc(c.title)}</a></p><h1>${esc(l.title)}</h1></div>
-  <div style="margin:16px 0 40px">
-    <div class="player">${vid ? `<iframe src="https://www.youtube-nocookie.com/embed/${vid}" allowfullscreen title="${esc(l.title)}"></iframe>`
-      : `<div><div style="font-size:2.4rem">▶</div><p>مشغل فيديو تجريبي — الدرس ده من البيانات الوهمية.<br>المدرس يقدر يضيف لينك يوتيوب حقيقي من لوحته وهيظهر هنا.</p></div>`}</div>
-    ${lessonDone(u.id, l.id) ? `<p class="done" style="color:var(--brand);font-weight:700">✓ سجلنا إنك شفت الدرس ده، وولي أمرك يقدر يشوفه في لوحته.</p>`
-      : `<button class="btn" id="markDone">أنهيت مشاهدة الدرس</button>`}
-  </div>`;
+let toastTimer = null;
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
 }
-
-function viewAuth(params) {
-  let role = params.get("role") || "student";
-  if (!["student", "teacher", "parent"].includes(role)) role = "student";
-  return `<div class="form">
-    <h1>أهلًا بيك في المنصة</h1><p class="sub">سجّل حساب جديد أو ادخل بحسابك، أو جرّب حساب تجريبي بضغطة واحدة.</p>
-    <div class="roles" id="roleTabs">
-      ${[["student", "طالب"], ["teacher", "مدرس"], ["parent", "ولي أمر"]].map(([r, label]) =>
-        `<button type="button" data-role="${r}" class="${r === role ? "on" : ""}">${label}</button>`).join("")}
-    </div>
-    <form id="authForm">
-      <div class="field" id="nameField"><label>الاسم</label><input id="fName" placeholder="اسمك بالكامل"></div>
-      <div class="field"><label>البريد الإلكتروني</label><input id="fEmail" type="email" required placeholder="name@example.com"></div>
-      <div class="field"><label>كلمة المرور</label><input id="fPass" type="password" required placeholder="••••••••"></div>
-      <div class="field" id="gradeField"><label>الصف الدراسي</label>
-        <select id="fGrade">${GRADES.map((g) => `<option>${g}</option>`).join("")}</select></div>
-      <div class="field" id="childField" hidden><label>كود الطالب (Student ID) لابنك</label>
-        <input id="fChildCode" placeholder="STU-XXXX-XXXX" style="direction:ltr;text-align:left">
-        <div class="meta">الكود بيظهر في لوحة الطالب، وبيه تقدر تتابع اشتراكاته ودروسه.</div></div>
-      <button class="btn" style="width:100%" id="authSubmit">إنشاء حساب والدخول</button>
-      <p class="meta" style="text-align:center;margin-top:10px">عندك حساب؟ املأ الإيميل وكلمة المرور وسيب الاسم فاضي وهنسجلك دخول.</p>
-    </form>
-    <div class="demo-box"><b>حسابات تجريبية جاهزة:</b>
-      <div class="row">
-        <button class="btn small ghost" data-demo="student@demo.local">دخول كطالب</button>
-        <button class="btn small ghost" data-demo="teacher@demo.local">دخول كمدرس</button>
-        <button class="btn small ghost" data-demo="parent@demo.local">دخول كولي أمر</button>
-      </div>
-      <div class="meta" style="margin-top:6px">كود الطالب التجريبي: <code style="direction:ltr">STU-DEMO7K-9Q2XW4</code></div>
-    </div>
-  </div>`;
+function currentUser() {
+  return db.users.find(u => u.id === db.sessionUserId) || null;
 }
-
-function progressOf(studentId, course) {
-  const done = course.lessons.filter((l) => lessonDone(studentId, l.id)).length;
-  return { done, total: course.lessons.length, pct: course.lessons.length ? Math.round(done / course.lessons.length * 100) : 0 };
+function userById(id) { return db.users.find(u => u.id === id) || null; }
+function courseById(id) { return db.courses.find(c => c.id === Number(id)) || null; }
+function lessonsOf(courseId) { return db.lessons.filter(l => l.courseId === Number(courseId)); }
+function subjectInfo(name) {
+  return SUBJECTS.find(s => s.name === name) || { name: name, icon: "book-open", color: "#0f62d6" };
 }
-
-function viewStudent() {
-  const u = me();
-  if (!u || u.role !== "student") return needLogin("student");
-  const mine = db.enrollments.filter((e) => e.studentId === u.id)
-    .map((e) => db.courses.find((c) => c.id === e.courseId)).filter(Boolean);
-  return `<div class="page-head"><h1>لوحة الطالب</h1><p>أهلًا ${esc(u.name)} · ${esc(u.grade || "")}</p></div>
-  <div class="code-box"><div class="meta">كودك كطالب (Student ID) — اديه لولي أمرك عشان يتابعك</div>
-    <code>${esc(u.code)}</code><br><button class="btn small ghost" id="copyCode">نسخ الكود</button></div>
-  <section class="block"><h2>كورساتي</h2>
-  ${mine.length ? `<div class="dash-grid">${mine.map((c) => { const p = progressOf(u.id, c); return `
-    <article class="card"><div class="card-body">
-      <div class="badges"><span class="badge">${esc(c.subject)}</span></div>
-      <h3><a href="#/course/${c.id}">${esc(c.title)}</a></h3>
-      <div class="meta">أنجزت ${p.done} من ${p.total} درس (${p.pct}%)</div>
-      <div class="progress"><i style="width:${p.pct}%"></i></div>
-      <div class="price-row"><span></span><a class="btn small" href="#/course/${c.id}">كمّل مذاكرة</a></div>
-    </div></article>`; }).join("")}</div>`
-  : `<div class="empty">لسه مش مشترك في أي كورس. <a href="#/courses">تصفح الكورسات</a></div>`}
-  </section>`;
+function initials(name) {
+  const clean = String(name || "").replace(/^(أ\.|د\.|مس)\s*/, "").trim();
+  return clean ? clean.charAt(0) : "؟";
 }
-
-function viewTeacher() {
-  const u = me();
-  if (!u || u.role !== "teacher") return needLogin("teacher");
-  const mine = db.courses.filter((c) => c.teacherId === u.id);
-  const studentIds = new Set(db.enrollments.filter((e) => mine.some((c) => c.id === e.courseId)).map((e) => e.studentId));
-  return `<div class="page-head"><h1>لوحة المدرس</h1><p>أهلًا ${esc(u.name)} — كورساتك ودروسك وطلابك</p></div>
-  <div class="kpis">
-    <div class="stat"><b>${mine.length}</b><span>كورس</span></div>
-    <div class="stat"><b>${mine.reduce((a, c) => a + c.lessons.length, 0)}</b><span>درس منشور</span></div>
-    <div class="stat"><b>${studentIds.size}</b><span>طالب مشترك</span></div>
-  </div>
-  <section class="block"><h2>كورساتي</h2>
-  ${mine.length ? mine.map((c) => {
-    const subs = db.enrollments.filter((e) => e.courseId === c.id);
-    return `<div class="panel" style="margin-bottom:14px">
-      <h3>${esc(c.title)} <span class="badge">${esc(c.subject)}</span> <span class="badge grey">${esc(c.grade)}</span></h3>
-      <p class="meta">${c.lessons.length} درس · ${subs.length} طالب مشترك · ${c.price} جنيه</p>
-      ${c.lessons.map((l, i) => `<div class="lesson"><span class="n">${i + 1}</span><div class="grow"><b>${esc(l.title)}</b>
-        <div class="meta">${db.progress.filter((p) => p.lessonId === l.id && p.done).length} طالب شافه</div></div></div>`).join("")}
-      <form class="add-lesson" data-course="${c.id}" style="margin-top:12px">
-        <div class="field"><label>درس جديد: العنوان</label><input name="title" required placeholder="عنوان الدرس"></div>
-        <div class="field"><label>لينك يوتيوب (اختياري)</label><input name="yt" placeholder="https://www.youtube.com/watch?v=…" style="direction:ltr;text-align:left"></div>
-        <button class="btn small">انشر الدرس</button>
-      </form>
-    </div>`;
-  }).join("") : `<div class="empty">لسه ما عملتش كورسات. اعمل أول كورس من تحت.</div>`}
-  </section>
-  <section class="block"><div class="panel"><h2>إنشاء كورس جديد</h2>
-    <form id="newCourse">
-      <div class="field"><label>عنوان الكورس</label><input name="title" required></div>
-      <div class="field"><label>المادة</label><select name="subject">${SUBJECTS.map((s) => `<option>${s.name}</option>`).join("")}</select></div>
-      <div class="field"><label>الصف الدراسي</label><select name="grade">${GRADES.map((g) => `<option>${g}</option>`).join("")}</select></div>
-      <div class="field"><label>السعر بالجنيه</label><input name="price" type="number" min="0" value="200" required></div>
-      <div class="field"><label>وصف الكورس</label><textarea name="desc" rows="3"></textarea></div>
-      <button class="btn">انشر الكورس</button>
-    </form></div>
-  </section>`;
+function avatarHtml(user, sizeClass) {
+  const color = (user && user.color) || "#0f62d6";
+  return '<span class="avatar ' + (sizeClass || "") + '" style="background:' + esc(color) + '">' +
+    esc(initials(user ? user.name : "")) + "</span>";
 }
-
-function viewParent() {
-  const u = me();
-  if (!u || u.role !== "parent") return needLogin("parent");
-  const child = db.users.find((x) => x.id === u.childId);
-  if (!child) return `<div class="page-head"><h1>لوحة ولي الأمر</h1></div>
-    <div class="panel" style="max-width:520px;margin:20px auto 40px"><h3>اربط حسابك بابنك</h3>
-    <form id="linkChild"><div class="field"><label>كود الطالب (Student ID)</label>
-    <input name="code" required placeholder="STU-XXXX-XXXX" style="direction:ltr;text-align:left"></div>
-    <button class="btn">ربط ومتابعة</button></form></div>`;
-  const mine = db.enrollments.filter((e) => e.studentId === child.id)
-    .map((e) => ({ e, c: db.courses.find((c) => c.id === e.courseId) })).filter((x) => x.c);
-  const recent = db.progress.filter((p) => p.studentId === child.id && p.done)
-    .map((p) => { for (const c of db.courses) { const l = c.lessons.find((x) => x.id === p.lessonId); if (l) return { ...p, course: c.title, lesson: l.title }; } return null; })
-    .filter(Boolean).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return `<div class="page-head"><h1>لوحة ولي الأمر</h1>
-    <p>متابعة ${esc(child.name)} · ${esc(child.grade || "")} · كود الطالب <code style="direction:ltr">${esc(child.code)}</code></p></div>
-  <section class="block"><h2>الكورسات اللي اشترك فيها</h2>
-  ${mine.length ? `<div class="panel" style="padding:4px 18px"><table>
-    <tr><th>الكورس</th><th>المدرس</th><th>تاريخ الاشتراك</th><th>التقدم</th></tr>
-    ${mine.map(({ e, c }) => { const p = progressOf(child.id, c); const t = teacherOf(c); return `<tr>
-      <td><b>${esc(c.title)}</b></td><td>${esc(t ? t.name : "")}</td><td>${esc(e.at)}</td>
-      <td>${p.done} من ${p.total} درس (${p.pct}%)<div class="progress" style="margin-top:4px"><i style="width:${p.pct}%"></i></div></td></tr>`; }).join("")}
-    </table></div>` : `<div class="empty">ابنك لسه مش مشترك في أي كورس.</div>`}
-  </section>
-  <section class="block"><h2>الدروس اللي شافها</h2>
-  ${recent.length ? `<div class="panel" style="padding:4px 18px"><table>
-    <tr><th>الدرس</th><th>الكورس</th><th>التاريخ</th></tr>
-    ${recent.map((r) => `<tr><td>${esc(r.lesson)}</td><td>${esc(r.course)}</td><td>${esc(r.at)}</td></tr>`).join("")}
-    </table></div>` : `<div class="empty">لسه ما شافش أي درس.</div>`}
-  </section>`;
+function studentsOfCourse(courseId) {
+  return db.users.filter(u => u.role === "student" && (u.subscriptions || []).includes(Number(courseId)));
 }
-
-function needLogin(role) {
-  return `<div class="empty" style="margin:34px 0">الصفحة دي محتاجة تسجيل دخول. <a href="#/auth?role=${role}">سجّل دخولك</a></div>`;
+function courseProgress(student, courseId) {
+  const lessons = lessonsOf(courseId);
+  if (!lessons.length) return { done: 0, total: 0, percent: 0 };
+  const done = lessons.filter(l => (student.completed || []).includes(l.id)).length;
+  return { done, total: lessons.length, percent: Math.round((done / lessons.length) * 100) };
 }
-function viewTeachers() {
-  const teachers = db.users.filter((u) => u.role === "teacher");
-  return `<div class="page-head"><h1>المدرسون</h1><p>كل مدرس له لوحته وكورساته على المنصة</p></div>
-  <section class="block"><div class="grid">${teachers.map((t) => {
-    const mine = db.courses.filter((c) => c.teacherId === t.id);
-    return `<article class="card"><div class="card-body">
-      <div class="teacher-head"><div class="avatar">${esc(t.name.replace("أ. ", "").charAt(0))}</div>
-      <div><h3 style="margin:0">${esc(t.name)}</h3><div class="meta">${mine.length} كورس</div></div></div>
-      <p class="meta">${esc(t.bio || "")}</p>
-      ${mine.map((c) => `<a href="#/course/${c.id}">• ${esc(c.title)}</a>`).join("")}
-    </div></article>`; }).join("")}</div></section>`;
+function totalMinutes(courseId) {
+  return lessonsOf(courseId).reduce((sum, l) => sum + (Number(l.duration) || 0), 0);
 }
-
-function bind(view, params) {
-  const hs = $("#heroSearch");
-  if (hs) hs.onsubmit = (e) => { e.preventDefault(); catalogState.q = $("#heroSearchInput").value.trim(); location.hash = "#/courses"; render(); };
-  document.querySelectorAll("[data-subject]").forEach((b) => b.onclick = () => {
-    catalogState = { q: "", subjects: new Set([b.dataset.subject]), grades: new Set() };
-    location.hash = "#/courses"; render();
-  });
-  document.querySelectorAll("[data-f]").forEach((cb) => cb.onchange = () => {
-    const set = cb.dataset.f === "subject" ? catalogState.subjects : catalogState.grades;
-    cb.checked ? set.add(cb.value) : set.delete(cb.value); render();
-  });
-  const enroll = $("#enrollBtn");
-  if (enroll) enroll.onclick = () => {
-    const u = me(), id = location.hash.split("/")[2];
-    db.enrollments.push({ studentId: u.id, courseId: id, at: new Date().toISOString().slice(0, 10) });
-    save(db); toast("تم الاشتراك، الدروس متاحة دلوقتي"); render();
+function formatDuration(minutes) {
+  const m = Number(minutes) || 0;
+  if (m >= 60) {
+    const h = Math.floor(m / 60), rest = m % 60;
+    return h + " ساعة" + (rest ? " و" + rest + " دقيقة" : "");
+  }
+  return m + " دقيقة";
+}
+function formatDateTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return "—";
+  return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }) +
+    "، " + d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
+}
+function youtubeId(url) {
+  const m = String(url || "").match(
+    /(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+function isMp4(url) { return /\.mp4(\?|#|$)/i.test(String(url || "")); }
+function generateStudentCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const part = n => {
+    let out = "";
+    const buf = new Uint32Array(n);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+    else for (let i = 0; i < n; i++) buf[i] = Math.floor(Math.random() * 4294967296);
+    for (let i = 0; i < n; i++) out += chars[buf[i] % chars.length];
+    return out;
   };
-  const done = $("#markDone");
-  if (done) done.onclick = () => {
-    const u = me(), lessonId = location.hash.split("/")[3];
-    db.progress.push({ studentId: u.id, lessonId, done: true, at: new Date().toISOString().slice(0, 10) });
-    save(db); toast("اتسجلت مشاهدتك للدرس"); render();
-  };
-  const copy = $("#copyCode");
-  if (copy) copy.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(me().code); toast("اتنسخ كود الطالب"); };
-  document.querySelectorAll(".add-lesson").forEach((f) => f.onsubmit = (e) => {
-    e.preventDefault();
-    const c = db.courses.find((x) => x.id === f.dataset.course);
-    c.lessons.push({ id: uid("l"), title: f.title.value.trim(), yt: f.yt.value.trim(), mins: "" });
-    save(db); toast("اتنشر الدرس في الكورس"); render();
-  });
-  const nc = $("#newCourse");
-  if (nc) nc.onsubmit = (e) => {
-    e.preventDefault();
-    db.courses.unshift({ id: uid("c"), teacherId: me().id, title: nc.title.value.trim(),
-      subject: nc.subject.value, grade: nc.grade.value, price: Number(nc.price.value) || 0,
-      desc: nc.desc.value.trim(), lessons: [] });
-    save(db); toast("اتنشر الكورس، ضيف دروسه من فوق"); render();
-  };
-  const link = $("#linkChild");
-  if (link) link.onsubmit = (e) => {
-    e.preventDefault();
-    const child = db.users.find((x) => x.role === "student" && x.code === link.code.value.trim().toUpperCase());
-    if (!child) return toast("الكود ده مش موجود، اتأكد منه");
-    me().childId = child.id; save(db); toast("اتربط حسابك بابنك"); render();
-  };
-  const form = $("#authForm");
-  if (form) {
-    let role = params.get("role") || "student";
-    const sync = () => {
-      document.querySelectorAll("#roleTabs button").forEach((b) => b.classList.toggle("on", b.dataset.role === role));
-      $("#gradeField").hidden = role !== "student";
-      $("#childField").hidden = role !== "parent";
-    };
-    document.querySelectorAll("#roleTabs button").forEach((b) => b.onclick = () => { role = b.dataset.role; sync(); });
-    sync();
-    document.querySelectorAll("[data-demo]").forEach((b) => b.onclick = () => {
-      const u = db.users.find((x) => x.email === b.dataset.demo);
-      db.session = u.id; save(db);
-      location.hash = u.role === "teacher" ? "#/teacher" : u.role === "parent" ? "#/parent" : "#/student";
+  let code;
+  do { code = "STU-" + part(6) + "-" + part(6); }
+  while (db.users.some(u => u.code === code));
+  return code;
+}
+function nextId(items) {
+  return items.reduce((max, x) => Math.max(max, Number(x.id) || 0), 0) + 1;
+}
+
+/* ---------- الهيدر ---------- */
+function renderHeader(activeNav) {
+  $$(".main-nav a").forEach(a => a.classList.toggle("active", a.dataset.nav === activeNav));
+  const box = $("#headerActions");
+  const user = currentUser();
+  if (!user) {
+    box.innerHTML =
+      '<a class="btn btn-ghost" href="#/login">دخول</a>' +
+      '<a class="btn" href="#/register">سجّل مجانًا</a>';
+  } else {
+    box.innerHTML =
+      '<a class="user-chip" href="#/dashboard">' + avatarHtml(user) +
+        '<span class="user-name">' + esc(user.name) + "</span></a>" +
+      '<button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">' + icon("log-out") + " خروج</button>";
+    $("#logoutBtn").addEventListener("click", () => {
+      db.sessionUserId = null;
+      saveDb();
+      toast("تم تسجيل الخروج");
+      location.hash = "#/";
       render();
     });
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      const email = $("#fEmail").value.trim().toLowerCase(), pass = $("#fPass").value, name = $("#fName").value.trim();
-      const existing = db.users.find((x) => x.email === email);
-      if (existing) {
-        if (existing.pass !== pass) return toast("كلمة المرور غلط");
-        db.session = existing.id; save(db);
-      } else {
-        if (!name) return toast("اكتب اسمك عشان نعمل حساب جديد");
-        const u = { id: uid(role[0]), role, name, email, pass };
-        if (role === "student") { u.code = studentCode(); u.grade = $("#fGrade").value; }
-        if (role === "parent") {
-          const code = $("#fChildCode").value.trim().toUpperCase();
-          if (code) {
-            const child = db.users.find((x) => x.role === "student" && x.code === code);
-            if (!child) return toast("كود الطالب ده مش موجود");
-            u.childId = child.id;
-          }
-        }
-        db.users.push(u); db.session = u.id; save(db);
-        toast(role === "student" ? "اتعمل حسابك، كودك: " + u.code : "اتعمل حسابك");
-      }
-      const u = me();
-      location.hash = u.role === "teacher" ? "#/teacher" : u.role === "parent" ? "#/parent" : "#/student";
-      render();
-    };
   }
+  refreshIcons();
+}
+
+/* ---------- مكوّنات مشتركة ---------- */
+function courseCard(course) {
+  const teacher = userById(course.teacherId);
+  const subj = subjectInfo(course.subject);
+  const lessons = lessonsOf(course.id);
+  const freeCount = lessons.filter(l => l.free).length;
+  const user = currentUser();
+  const subscribed = user && user.role === "student" && (user.subscriptions || []).includes(course.id);
+  return '' +
+  '<article class="course-card">' +
+    '<a href="#/course/' + course.id + '" aria-label="' + esc(course.title) + '">' +
+      '<div class="course-cover" style="background:' + esc(course.color) + '">' +
+        '<div class="cover-top">' +
+          '<span class="cover-icon">' + icon(subj.icon) + "</span>" +
+          '<span class="badge">' + icon("graduation-cap") + esc(course.grade) + "</span>" +
+        "</div>" +
+        '<div class="cover-subject">' + esc(course.subject) + "</div>" +
+      "</div>" +
+    "</a>" +
+    '<div class="course-body">' +
+      '<div class="course-badges">' +
+        '<span class="badge badge-blue">' + esc(course.subject) + "</span>" +
+        (freeCount ? '<span class="badge badge-green">' + icon("play-circle") + freeCount + " درس معاينة مجانية</span>" : "") +
+        (subscribed ? '<span class="badge badge-green">' + icon("check-circle-2") + "مشترك</span>" : "") +
+      "</div>" +
+      '<h3 class="course-title"><a href="#/course/' + course.id + '">' + esc(course.title) + "</a></h3>" +
+      '<p class="course-desc">' + esc(course.description) + "</p>" +
+      '<div class="course-teacher">' + avatarHtml(teacher) +
+        "<span>" + esc(teacher ? teacher.name : "مدرس") +
+        "<small>" + esc(teacher ? teacher.subject : "") + "</small></span></div>" +
+      '<div class="course-meta">' +
+        "<span>" + icon("play-square") + lessons.length + " درس</span>" +
+        "<span>" + icon("clock") + formatDuration(totalMinutes(course.id)) + "</span>" +
+        "<span>" + icon("users") + studentsOfCourse(course.id).length + " طالب</span>" +
+      "</div>" +
+      '<div class="course-foot">' +
+        '<span class="price">' + esc(course.price) + " <small>جنيه</small></span>" +
+        '<a class="btn btn-sm" href="#/course/' + course.id + '">عرض الكورس</a>' +
+      "</div>" +
+    "</div>" +
+  "</article>";
+}
+
+function teacherCard(teacher) {
+  const courses = db.courses.filter(c => c.teacherId === teacher.id);
+  const studentIds = new Set();
+  courses.forEach(c => studentsOfCourse(c.id).forEach(s => studentIds.add(s.id)));
+  return '' +
+  '<article class="teacher-card">' +
+    avatarHtml(teacher, "avatar-lg") +
+    "<h3>" + esc(teacher.name) + "</h3>" +
+    '<div class="teacher-subject">' + esc(teacher.subject) + "</div>" +
+    '<p class="teacher-bio">' + esc(teacher.bio || "") + "</p>" +
+    '<div class="teacher-stats">' +
+      "<span><b>" + courses.length + "</b> كورس</span>" +
+      "<span><b>" + studentIds.size + "</b> طالب</span>" +
+    "</div>" +
+    '<a class="btn btn-outline btn-sm" style="margin-top:16px" href="#/courses?teacher=' +
+      encodeURIComponent(teacher.id) + '">كورسات المدرس</a>' +
+  "</article>";
+}
+
+/* ---------- الرئيسية ---------- */
+function viewHome() {
+  const teachers = db.users.filter(u => u.role === "teacher");
+  const students = db.users.filter(u => u.role === "student");
+  const featured = db.courses.slice(0, 6);
+  const subjectTiles = SUBJECTS.map(s => {
+    const count = db.courses.filter(c => c.subject === s.name).length;
+    return '<a class="subject-tile" href="#/courses?subject=' + encodeURIComponent(s.name) + '">' +
+      '<span class="subject-icon" style="background:' + esc(s.color) + '">' + icon(s.icon) + "</span>" +
+      "<b>" + esc(s.name) + "</b><span>" + count + (count === 1 ? " كورس" : " كورسات") + "</span></a>";
+  }).join("");
+
+  return '' +
+  '<section class="hero"><div class="container">' +
+    '<h1>تعلم مع مدرسينك وخلي <span class="accent">ولي أمرك</span> متابع معاك</h1>' +
+    '<p class="hero-sub">كورسات منظمة للثانوية العامة في الرياضيات والفيزياء والكيمياء والأحياء واللغات، بشرح مبسّط وتدريبات ومراجعات، وتقدمك ظاهر لك ولولي أمرك أول بأول.</p>' +
+    '<form class="hero-search" id="heroSearch" role="search">' +
+      icon("search", "search-icon") +
+      '<input type="search" id="heroSearchInput" placeholder="ابحث عن كورس، مادة، أو مدرس…" aria-label="ابحث عن كورس">' +
+      '<button type="submit">ابحث</button>' +
+    "</form>" +
+    '<div class="hero-actions">' +
+      '<a class="btn" href="#/register">ابدأ مجانًا</a>' +
+      '<a class="btn btn-outline" href="#/courses">تصفح الكورسات</a>' +
+    "</div>" +
+  "</div>" +
+  '<div class="hero-stats"><div class="container hero-stats-inner">' +
+    '<div class="hero-stat"><b>' + teachers.length + "</b><span>مدرّس</span></div>" +
+    '<div class="hero-stat"><b>' + db.courses.length + "</b><span>كورس</span></div>" +
+    '<div class="hero-stat"><b>' + db.lessons.length + "</b><span>درس</span></div>" +
+    '<div class="hero-stat"><b>' + students.length + "</b><span>طالب</span></div>" +
+  "</div></div></section>" +
+
+  '<section class="section"><div class="container">' +
+    '<div class="section-head"><div><span class="eyebrow">تصفح حسب المادة</span>' +
+    "<h2>اختر مادتك وابدأ</h2></div>" +
+    '<a class="btn btn-outline" href="#/courses">كل الكورسات ' + icon("arrow-left") + "</a></div>" +
+    '<div class="subject-grid">' + subjectTiles + "</div>" +
+  "</div></section>" +
+
+  '<section class="section section-soft"><div class="container">' +
+    '<div class="section-head"><div><span class="eyebrow">كورسات مميزة</span>' +
+    "<h2>كورسات الترم الحالي</h2>" +
+    "<p>ابدأ بدرس معاينة مجاني في كل كورس، واشترك لما تتأكد إن الشرح مناسب لك.</p></div>" +
+    '<a class="btn btn-outline" href="#/courses">عرض الكل ' + icon("arrow-left") + "</a></div>" +
+    '<div class="course-grid">' + featured.map(courseCard).join("") + "</div>" +
+  "</div></section>" +
+
+  '<section class="section"><div class="container">' +
+    '<div class="section-head"><div><span class="eyebrow">فريق التدريس</span>' +
+    "<h2>تعرّف على مدرسينا</h2></div>" +
+    '<a class="btn btn-outline" href="#/teachers">كل المدرسين ' + icon("arrow-left") + "</a></div>" +
+    '<div class="teacher-grid">' + teachers.map(teacherCard).join("") + "</div>" +
+  "</div></section>" +
+
+  '<section class="section section-soft"><div class="container">' +
+    '<div class="section-head"><div><span class="eyebrow">حساب لكل دور</span>' +
+    "<h2>طالب، مدرس، أو ولي أمر؟</h2></div></div>" +
+    '<div class="role-grid">' +
+      '<div class="role-card"><span class="subject-icon" style="background:#0f62d6">' + icon("backpack") + "</span>" +
+        "<h3>أنا طالب</h3><p>اشترك في كورسات صفك، شاهد الدروس، وتابع تقدمك وإنجازك درسًا بدرس، واحصل على كود طالب خاص بك.</p>" +
+        '<a class="btn btn-outline" href="#/register?role=student">إنشاء حساب طالب</a></div>' +
+      '<div class="role-card"><span class="subject-icon" style="background:#0d9488">' + icon("presentation") + "</span>" +
+        "<h3>أنا مدرس</h3><p>انشر كورساتك ودروسك بالفيديو، وعدّلها في أي وقت، وتابع طلابك المشتركين ومشاهداتهم من لوحة واحدة.</p>" +
+        '<a class="btn btn-outline" href="#/register?role=teacher">إنشاء حساب مدرس</a></div>' +
+      '<div class="role-card"><span class="subject-icon" style="background:#b45309">' + icon("users") + "</span>" +
+        "<h3>أنا ولي أمر</h3><p>اربط كود ابنك بحسابك وشاهد كورساته وتقدمه والدروس التي شاهدها وآخر نشاطه، ويمكنك ربط أكثر من ابن.</p>" +
+        '<a class="btn btn-outline" href="#/register?role=parent">إنشاء حساب ولي أمر</a></div>' +
+    "</div></div></section>";
+}
+
+function bindHome() {
+  const form = $("#heroSearch");
+  if (form) form.addEventListener("submit", e => {
+    e.preventDefault();
+    const q = $("#heroSearchInput").value.trim();
+    location.hash = "#/courses" + (q ? "?q=" + encodeURIComponent(q) : "");
+  });
+}
+
+/* ---------- كتالوج الكورسات ---------- */
+function viewCatalog(params) {
+  const q = (params.get("q") || "").trim();
+  const selectedSubjects = params.getAll("subject");
+  const selectedGrades = params.getAll("grade");
+  const teacherId = params.get("teacher") || "";
+  const sort = params.get("sort") || "newest";
+  const teacher = teacherId ? userById(teacherId) : null;
+
+  let results = db.courses.filter(course => {
+    const t = userById(course.teacherId);
+    const haystack = (course.title + " " + course.subject + " " + course.grade + " " +
+      course.description + " " + (t ? t.name + " " + t.subject : "")).toLowerCase();
+    if (q && !haystack.includes(q.toLowerCase())) return false;
+    if (selectedSubjects.length && !selectedSubjects.includes(course.subject)) return false;
+    if (selectedGrades.length && !selectedGrades.includes(course.grade)) return false;
+    if (teacherId && course.teacherId !== teacherId) return false;
+    return true;
+  });
+  if (sort === "price-asc") results.sort((a, b) => a.price - b.price);
+  else if (sort === "price-desc") results.sort((a, b) => b.price - a.price);
+  else if (sort === "lessons") results.sort((a, b) => lessonsOf(b.id).length - lessonsOf(a.id).length);
+  else results.sort((a, b) => b.id - a.id);
+
+  const subjectOptions = SUBJECTS.map(s => {
+    const count = db.courses.filter(c => c.subject === s.name).length;
+    return '<label class="filter-option"><input type="checkbox" name="subject" value="' + esc(s.name) + '"' +
+      (selectedSubjects.includes(s.name) ? " checked" : "") + "> " + esc(s.name) +
+      '<span class="count">' + count + "</span></label>";
+  }).join("");
+  const gradeOptions = GRADES.map(g => {
+    const count = db.courses.filter(c => c.grade === g).length;
+    return '<label class="filter-option"><input type="checkbox" name="grade" value="' + esc(g) + '"' +
+      (selectedGrades.includes(g) ? " checked" : "") + "> " + esc(g) +
+      '<span class="count">' + count + "</span></label>";
+  }).join("");
+
+  const grid = results.length
+    ? '<div class="course-grid" style="grid-template-columns:repeat(auto-fill,minmax(272px,1fr))">' +
+        results.map(courseCard).join("") + "</div>"
+    : '<div class="empty-state">' + icon("search-x") +
+        "<h3>لا توجد كورسات مطابقة</h3><p>جرّب تغيير كلمة البحث أو إلغاء بعض الفلاتر.</p>" +
+        '<a class="btn btn-outline" href="#/courses">إعادة تعيين الفلاتر</a></div>';
+
+  return '' +
+  '<section class="page-head"><div class="container">' +
+    "<h1>كتالوج الكورسات</h1>" +
+    "<p>" + (teacher ? "كورسات " + esc(teacher.name) + " — " : "") +
+      "اختر الكورس المناسب لصفك ومادتك، وابدأ بمعاينة مجانية.</p>" +
+  "</div></section>" +
+  '<div class="container catalog-layout">' +
+    '<aside class="filters"><h3>' + icon("sliders-horizontal") + "تصفية النتائج</h3>" +
+      '<form id="filterForm">' +
+        '<div class="filter-group"><h4>المادة</h4>' + subjectOptions + "</div>" +
+        '<div class="filter-group"><h4>الصف الدراسي</h4>' + gradeOptions + "</div>" +
+        '<button class="btn btn-block" type="submit" style="margin-top:18px">تطبيق الفلاتر</button>' +
+        '<a class="btn btn-ghost btn-block" href="#/courses" style="margin-top:9px">إعادة تعيين</a>' +
+      "</form></aside>" +
+    "<div>" +
+      '<div class="catalog-toolbar">' +
+        '<span class="results-count">عرض <b>' + results.length + "</b> من " + db.courses.length + " كورس" +
+          (q ? ' لبحث «' + esc(q) + "»" : "") + "</span>" +
+        '<label class="small muted">ترتيب حسب ' +
+          '<select class="select" id="sortSelect">' +
+            '<option value="newest"' + (sort === "newest" ? " selected" : "") + ">الأحدث</option>" +
+            '<option value="price-asc"' + (sort === "price-asc" ? " selected" : "") + ">السعر: من الأقل</option>" +
+            '<option value="price-desc"' + (sort === "price-desc" ? " selected" : "") + ">السعر: من الأعلى</option>" +
+            '<option value="lessons"' + (sort === "lessons" ? " selected" : "") + ">الأكثر دروسًا</option>" +
+          "</select></label>" +
+      "</div>" + grid +
+    "</div>" +
+  "</div>";
+}
+
+function catalogHash(params) {
+  const qs = params.toString();
+  return "#/courses" + (qs ? "?" + qs : "");
+}
+function bindCatalog(params) {
+  const form = $("#filterForm");
+  if (form) form.addEventListener("submit", e => {
+    e.preventDefault();
+    const next = new URLSearchParams();
+    const q = params.get("q"); if (q) next.set("q", q);
+    const teacher = params.get("teacher"); if (teacher) next.set("teacher", teacher);
+    const sort = params.get("sort"); if (sort) next.set("sort", sort);
+    $$('input[name="subject"]:checked', form).forEach(i => next.append("subject", i.value));
+    $$('input[name="grade"]:checked', form).forEach(i => next.append("grade", i.value));
+    location.hash = catalogHash(next);
+  });
+  const sortSelect = $("#sortSelect");
+  if (sortSelect) sortSelect.addEventListener("change", () => {
+    const next = new URLSearchParams(params.toString());
+    next.set("sort", sortSelect.value);
+    location.hash = catalogHash(next);
+  });
+}
+
+/* ---------- المدرسون ---------- */
+function viewTeachers() {
+  const teachers = db.users.filter(u => u.role === "teacher");
+  return '' +
+  '<section class="page-head"><div class="container">' +
+    "<h1>المدرسون</h1><p>نخبة من مدرسي الثانوية العامة، كل مدرس متخصص في مادته وبأسلوب شرح مبسّط.</p>" +
+  "</div></section>" +
+  '<section class="section"><div class="container">' +
+    '<div class="teacher-grid">' + teachers.map(teacherCard).join("") + "</div>" +
+  "</div></section>";
+}
+
+/* ---------- صفحة الكورس ---------- */
+function canWatchLesson(user, course, lesson) {
+  if (lesson.free) return true;
+  if (!user) return false;
+  if (user.role === "student") return (user.subscriptions || []).includes(course.id);
+  if (user.role === "teacher") return course.teacherId === user.id;
+  return false;
+}
+
+function viewCourse(courseId, lessonId) {
+  const course = courseById(courseId);
+  if (!course) {
+    return '<section class="section"><div class="container"><div class="empty-state">' +
+      icon("search-x") + "<h3>الكورس غير موجود</h3><p>ربما تم حذف هذا الكورس.</p>" +
+      '<a class="btn" href="#/courses">تصفح الكورسات</a></div></div></section>';
+  }
+  const teacher = userById(course.teacherId);
+  const subj = subjectInfo(course.subject);
+  const lessons = lessonsOf(course.id);
+  const user = currentUser();
+  const isStudent = user && user.role === "student";
+  const subscribed = isStudent && (user.subscriptions || []).includes(course.id);
+  const isOwner = user && user.role === "teacher" && course.teacherId === user.id;
+  const progress = isStudent ? courseProgress(user, course.id) : null;
+
+  let active = lessons.find(l => l.id === Number(lessonId)) || null;
+  if (!active) active = lessons.find(l => canWatchLesson(user, course, l)) || lessons[0] || null;
+  const activeAllowed = active && canWatchLesson(user, course, active);
+
+  let playerHtml;
+  if (!active) {
+    playerHtml = '<div class="player-wrap"><div class="player-locked">' + icon("video-off") +
+      "<h3>لا توجد دروس بعد</h3><p>سيضيف المدرس دروس هذا الكورس قريبًا.</p></div></div>";
+  } else if (!activeAllowed) {
+    playerHtml = '<div class="player-wrap"><div class="player-locked">' + icon("lock") +
+      "<h3>هذا الدرس للمشتركين</h3><p>اشترك في الكورس لمشاهدة «" + esc(active.title) + "» وباقي الدروس.</p>" +
+      (isStudent
+        ? '<button class="btn" type="button" data-subscribe="' + course.id + '">اشترك الآن — ' + esc(course.price) + " جنيه</button>"
+        : '<a class="btn" href="#/login">سجّل دخولك كطالب للاشتراك</a>') +
+      "</div></div>";
+  } else {
+    const yt = youtubeId(active.url);
+    if (yt) {
+      playerHtml = '<div class="player-wrap"><iframe src="https://www.youtube.com/embed/' + esc(yt) +
+        '?rel=0" title="' + esc(active.title) + '" allowfullscreen ' +
+        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>';
+    } else if (isMp4(active.url)) {
+      playerHtml = '<div class="player-wrap"><video controls preload="metadata" src="' + esc(active.url) + '"></video></div>';
+    } else {
+      playerHtml = '<div class="player-wrap"><div class="player-locked">' + icon("play-circle") +
+        "<h3>" + esc(active.title) + "</h3><p>رابط الدرس خارجي.</p>" +
+        '<a class="btn" href="' + esc(active.url) + '" target="_blank" rel="noopener">فتح الدرس</a></div></div>';
+    }
+  }
+
+  const activeDone = isStudent && active && (user.completed || []).includes(active.id);
+  const nowPlaying = active ? '' +
+    '<div class="now-playing"><h3>' + esc(active.title) + "</h3>" +
+    (isStudent && activeAllowed
+      ? '<button class="btn ' + (activeDone ? "btn-ghost" : "btn-green") + ' btn-sm" type="button" data-complete="' + active.id + '">' +
+          icon(activeDone ? "check-circle-2" : "circle") + (activeDone ? "أنجزت هذا الدرس" : "وضع علامة إنجاز") + "</button>"
+      : "") +
+    "</div>" +
+    '<p class="muted small">' + icon("clock") + " " + formatDuration(active.duration) +
+      (active.free ? ' · <span class="badge badge-green">معاينة مجانية</span>' : ' · <span class="badge badge-gray">للمشتركين</span>') +
+    "</p>" : "";
+
+  const lessonItems = lessons.map((lesson, i) => {
+    const allowed = canWatchLesson(user, course, lesson);
+    const done = isStudent && (user.completed || []).includes(lesson.id);
+    const watched = isStudent && (user.watched || []).includes(lesson.id);
+    return '<li class="lesson-item' + (active && lesson.id === active.id ? " active" : "") + (done ? " done" : "") + '">' +
+      '<span class="lesson-num">' + (done ? icon("check") : (i + 1)) + "</span>" +
+      '<div class="lesson-main"><b>' + esc(lesson.title) + "</b>" +
+        "<small><span>" + icon("clock") + formatDuration(lesson.duration) + "</span>" +
+        (lesson.free
+          ? '<span class="badge badge-green">معاينة مجانية</span>'
+          : '<span class="badge badge-gray">' + icon("lock") + "للمشتركين</span>") +
+        (watched ? '<span class="badge badge-blue">' + icon("eye") + "تمت مشاهدته</span>" : "") +
+        (done ? '<span class="badge badge-green">' + icon("check-circle-2") + "منجز</span>" : "") +
+        "</small></div>" +
+      (allowed
+        ? '<a class="btn btn-outline btn-sm" href="#/course/' + course.id + "/lesson/" + lesson.id + '">' +
+            icon("play") + "مشاهدة</a>"
+        : '<button class="btn btn-ghost btn-sm" type="button" data-locked-lesson="' + lesson.id + '">' +
+            icon("lock") + "مشاهدة</button>") +
+      (isStudent && allowed
+        ? '<button class="btn ' + (done ? "btn-ghost" : "btn-green") + ' btn-sm" type="button" data-complete="' + lesson.id + '">' +
+            icon(done ? "check-circle-2" : "circle") + (done ? "منجز" : "إنجاز") + "</button>"
+        : "") +
+    "</li>";
+  }).join("");
+
+  let subscribeAction;
+  if (subscribed) {
+    subscribeAction = '<a class="btn btn-green btn-block" href="#/dashboard">' + icon("check-circle-2") + "أنت مشترك — تابع تقدمك</a>";
+  } else if (isOwner) {
+    subscribeAction = '<a class="btn btn-block" href="#/dashboard">' + icon("settings") + "إدارة هذا الكورس</a>";
+  } else if (isStudent) {
+    subscribeAction = '<button class="btn btn-block" type="button" data-subscribe="' + course.id + '">اشترك الآن</button>' +
+      '<p class="muted small center" style="margin-top:10px">اشتراك فوري في النسخة التجريبية، بدون دفع حقيقي.</p>';
+  } else if (user) {
+    subscribeAction = '<p class="muted small center">الاشتراك متاح لحسابات الطلاب فقط.</p>' +
+      '<a class="btn btn-outline btn-block" href="#/register?role=student">إنشاء حساب طالب</a>';
+  } else {
+    subscribeAction = '<a class="btn btn-block" href="#/login">اشترك الآن</a>' +
+      '<p class="muted small center" style="margin-top:10px">سجّل دخولك كطالب أو أنشئ حسابًا مجانيًا للاشتراك.</p>';
+  }
+
+  const progressHtml = progress ? '' +
+    '<div style="margin-top:18px"><div class="progress-row">' +
+      '<span class="small muted">تقدمك في الكورس</span>' +
+      '<span class="progress"><span class="progress-bar" style="width:' + progress.percent + '%"></span></span>' +
+      "<b>" + progress.percent + "%</b></div>" +
+      '<p class="muted small" style="margin:6px 0 0">أنجزت ' + progress.done + " من " + progress.total + " درس</p></div>" : "";
+
+  return '' +
+  '<section class="course-head"><div class="container">' +
+    '<nav class="breadcrumb"><a href="#/">الرئيسية</a>' + icon("chevron-left") +
+      '<a href="#/courses">الكورسات</a>' + icon("chevron-left") +
+      '<a href="#/courses?subject=' + encodeURIComponent(course.subject) + '">' + esc(course.subject) + "</a>" +
+      icon("chevron-left") + "<span>" + esc(course.title) + "</span></nav>" +
+    '<div class="course-badges" style="margin-bottom:14px">' +
+      '<span class="badge badge-blue">' + icon(subj.icon) + esc(course.subject) + "</span>" +
+      '<span class="badge badge-gray">' + icon("graduation-cap") + esc(course.grade) + "</span>" +
+      (lessons.some(l => l.free) ? '<span class="badge badge-green">' + icon("play-circle") + "فيه معاينة مجانية</span>" : "") +
+    "</div>" +
+    "<h1>" + esc(course.title) + "</h1>" +
+    '<p class="lead">' + esc(course.description) + "</p>" +
+    '<div class="course-head-meta">' +
+      "<span>" + avatarHtml(teacher) + "<b>" + esc(teacher ? teacher.name : "") + "</b></span>" +
+      "<span>" + icon("play-square") + lessons.length + " درس</span>" +
+      "<span>" + icon("clock") + formatDuration(totalMinutes(course.id)) + " فيديو</span>" +
+      "<span>" + icon("users") + studentsOfCourse(course.id).length + " طالب مشترك</span>" +
+    "</div>" +
+  "</div></section>" +
+
+  '<div class="container course-layout"><div>' +
+    playerHtml + nowPlaying +
+    '<div class="panel" style="margin-top:26px"><h2>محتوى الكورس</h2>' +
+      '<p class="muted">' + lessons.length + " درس · " + formatDuration(totalMinutes(course.id)) +
+        " · الدروس المجانية متاحة للمعاينة قبل الاشتراك.</p>" +
+      (lessons.length ? '<ol class="lesson-list">' + lessonItems + "</ol>"
+                      : '<p class="muted">لا توجد دروس في هذا الكورس بعد.</p>') +
+    "</div>" +
+    '<div class="panel"><h2>عن المدرس</h2>' +
+      '<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">' + avatarHtml(teacher, "avatar-lg") +
+        '<div style="flex:1;min-width:220px"><h3 style="margin-bottom:2px">' + esc(teacher ? teacher.name : "") + "</h3>" +
+        '<div class="teacher-subject">' + esc(teacher ? teacher.subject : "") + "</div>" +
+        '<p class="muted" style="margin:0">' + esc(teacher ? teacher.bio || "" : "") + "</p></div></div>" +
+    "</div>" +
+  "</div>" +
+
+  '<aside class="subscribe-card">' +
+    '<div class="subscribe-cover" style="background:' + esc(course.color) + '">' +
+      '<span class="cover-subject">' + esc(course.subject) + "</span></div>" +
+    '<div class="subscribe-body">' +
+      '<div class="subscribe-price"><b>' + esc(course.price) + "</b><span>جنيه — اشتراك كامل في الكورس</span></div>" +
+      subscribeAction + progressHtml +
+      '<h3 style="margin-top:22px;font-size:1rem">الكورس يشمل</h3>' +
+      '<ul class="includes" style="border-top:0;padding-top:0;margin-top:8px">' +
+        "<li>" + icon("play-square") + lessons.length + " درس فيديو</li>" +
+        "<li>" + icon("clock") + formatDuration(totalMinutes(course.id)) + " شرح</li>" +
+        "<li>" + icon("eye") + lessons.filter(l => l.free).length + " درس معاينة مجانية</li>" +
+        "<li>" + icon("infinity") + "وصول دائم في النسخة التجريبية</li>" +
+        "<li>" + icon("smartphone") + "مشاهدة من الموبايل أو الكمبيوتر</li>" +
+      "</ul>" +
+    "</div></aside></div>";
+}
+
+function recordWatch(lesson) {
+  const user = currentUser();
+  if (!user || user.role !== "student" || !lesson) return;
+  user.watched = user.watched || [];
+  user.watchLog = user.watchLog || [];
+  const already = user.watched.includes(lesson.id);
+  if (!already) user.watched.push(lesson.id);
+  user.watchLog = user.watchLog.filter(w => w.lessonId !== lesson.id);
+  user.watchLog.push({ lessonId: lesson.id, at: new Date().toISOString() });
+  saveDb();
+}
+
+function bindCourse(courseId, lessonId) {
+  const course = courseById(courseId);
+  if (!course) return;
+  const lessons = lessonsOf(course.id);
+  let active = lessons.find(l => l.id === Number(lessonId)) || null;
+  if (!active) active = lessons.find(l => canWatchLesson(currentUser(), course, l)) || lessons[0] || null;
+  if (active && canWatchLesson(currentUser(), course, active)) recordWatch(active);
+
+  $$("[data-subscribe]").forEach(btn => btn.addEventListener("click", () => {
+    const user = currentUser();
+    if (!user) { location.hash = "#/login"; return; }
+    if (user.role !== "student") { toast("الاشتراك متاح لحسابات الطلاب فقط"); return; }
+    user.subscriptions = user.subscriptions || [];
+    if (!user.subscriptions.includes(course.id)) {
+      user.subscriptions.push(course.id);
+      saveDb();
+      toast("تم الاشتراك في «" + course.title + "» بنجاح");
+    }
+    render();
+  }));
+  $$("[data-complete]").forEach(btn => btn.addEventListener("click", () => {
+    const user = currentUser();
+    if (!user || user.role !== "student") return;
+    const id = Number(btn.dataset.complete);
+    user.completed = user.completed || [];
+    if (user.completed.includes(id)) {
+      user.completed = user.completed.filter(x => x !== id);
+      toast("تم إلغاء علامة الإنجاز");
+    } else {
+      user.completed.push(id);
+      if (!(user.watched || []).includes(id)) {
+        user.watched = user.watched || [];
+        user.watched.push(id);
+      }
+      toast("أحسنت! تم إنجاز الدرس");
+    }
+    saveDb();
+    render();
+  }));
+  $$("[data-locked-lesson]").forEach(btn => btn.addEventListener("click", () => {
+    location.hash = "#/course/" + course.id + "/lesson/" + btn.dataset.lockedLesson;
+  }));
+}
+
+/* ---------- الدخول والتسجيل ---------- */
+function roleTabsHtml(activeRole, baseHash) {
+  const roles = [
+    { key: "student", label: "طالب", icon: "backpack" },
+    { key: "teacher", label: "مدرس", icon: "presentation" },
+    { key: "parent", label: "ولي أمر", icon: "users" }
+  ];
+  return '<div class="role-tabs" role="tablist">' + roles.map(r =>
+    '<a class="role-tab' + (r.key === activeRole ? " active" : "") + '" href="' + baseHash + "?role=" + r.key + '">' +
+      icon(r.icon) + r.label + "</a>").join("") + "</div>";
+}
+
+function demoButtonsHtml() {
+  return '<div class="demo-box"><h4>أو جرّب بحساب تجريبي بضغطة واحدة</h4>' +
+    '<div class="demo-buttons">' +
+      '<button class="btn btn-outline btn-sm" type="button" data-demo="01000000001">' + icon("backpack") + "طالب تجريبي</button>" +
+      '<button class="btn btn-outline btn-sm" type="button" data-demo="01000000011">' + icon("presentation") + "مدرس تجريبي</button>" +
+      '<button class="btn btn-outline btn-sm" type="button" data-demo="01000000003">' + icon("users") + "ولي أمر تجريبي</button>" +
+    "</div>" +
+    '<p class="muted small center" style="margin-top:12px">كلمة مرور كل الحسابات التجريبية: <b dir="ltr">demo123</b></p></div>';
+}
+
+function bindDemoButtons() {
+  $$("[data-demo]").forEach(btn => btn.addEventListener("click", () => {
+    const user = db.users.find(u => u.phone === btn.dataset.demo && u.password === "demo123");
+    if (!user) { toast("الحساب التجريبي غير متاح"); return; }
+    db.sessionUserId = user.id;
+    saveDb();
+    toast("أهلًا بك، " + user.name);
+    location.hash = "#/dashboard";
+    render();
+  }));
+}
+
+function viewLogin(params) {
+  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
+  return '<div class="auth-wrap"><div class="auth-card">' +
+    "<h1>تسجيل الدخول</h1>" +
+    '<p class="sub">ادخل برقم موبايلك وكلمة المرور لمتابعة كورساتك.</p>' +
+    roleTabsHtml(role, "#/login") +
+    '<div class="form-error" id="loginError" hidden></div>' +
+    '<form id="loginForm">' +
+      '<div class="field"><label for="loginPhone">رقم الموبايل</label>' +
+        '<input id="loginPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" required autocomplete="tel"></div>' +
+      '<div class="field"><label for="loginPassword">كلمة المرور</label>' +
+        '<input id="loginPassword" type="password" dir="ltr" style="text-align:left" placeholder="••••••••" required autocomplete="current-password"></div>' +
+      '<button class="btn btn-block" type="submit">دخول</button>' +
+    "</form>" +
+    demoButtonsHtml() +
+    '<p class="auth-switch">ليس لديك حساب؟ <a href="#/register?role=' + role + '">سجّل مجانًا</a></p>' +
+  "</div></div>";
+}
+
+function bindLogin(params) {
+  bindDemoButtons();
+  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
+  $("#loginForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const phone = $("#loginPhone").value.trim();
+    const password = $("#loginPassword").value;
+    const error = $("#loginError");
+    const user = db.users.find(u => u.phone === phone);
+    if (!user || user.password !== password) {
+      error.textContent = "رقم الموبايل أو كلمة المرور غير صحيحة.";
+      error.hidden = false;
+      return;
+    }
+    if (user.role !== role) {
+      error.textContent = "هذا الرقم مسجل كـ" + ROLE_LABELS[user.role] + "، اختر نوع الحساب الصحيح من الأعلى.";
+      error.hidden = false;
+      return;
+    }
+    db.sessionUserId = user.id;
+    saveDb();
+    toast("أهلًا بك، " + user.name);
+    location.hash = "#/dashboard";
+    render();
+  });
+}
+
+function viewRegister(params) {
+  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
+  const subjectOptions = SUBJECTS.map(s =>
+    '<option value="' + esc(s.name) + '">' + esc(s.name) + "</option>").join("") +
+    '<option value="فيزياء وكيمياء">فيزياء وكيمياء</option>';
+  const gradeOptions = GRADES.map(g => '<option value="' + esc(g) + '">' + esc(g) + "</option>").join("");
+
+  const roleFields =
+    role === "student"
+      ? '<div class="field"><label for="regGrade">الصف الدراسي</label>' +
+          '<select id="regGrade" required>' + gradeOptions + "</select>" +
+          '<div class="hint">ستحصل على كود طالب خاص بك يربط به ولي أمرك حسابه لمتابعتك.</div></div>'
+      : role === "teacher"
+      ? '<div class="field"><label for="regSubject">المادة التي تدرّسها</label>' +
+          '<select id="regSubject" required>' + subjectOptions + "</select></div>" +
+        '<div class="field"><label for="regBio">نبذة عنك</label>' +
+          '<textarea id="regBio" rows="3" placeholder="مثال: مدرّس رياضيات للمرحلة الثانوية، شرح مبسّط وحل تدريبات كتير."></textarea></div>'
+      : '<div class="field"><label for="regChildCode">كود الطالب (اختياري)</label>' +
+          '<input id="regChildCode" type="text" dir="ltr" style="text-align:left" placeholder="STU-XXXXXX-XXXXXX">' +
+          '<div class="hint">اربط حسابك بابنك الآن، أو أضف الكود لاحقًا من لوحة التحكم. يمكنك ربط أكثر من طالب.</div></div>';
+
+  return '<div class="auth-wrap"><div class="auth-card">' +
+    "<h1>إنشاء حساب مجاني</h1>" +
+    '<p class="sub">اختر نوع حسابك واملأ بياناتك، وابدأ في دقيقة.</p>' +
+    roleTabsHtml(role, "#/register") +
+    '<div class="form-error" id="registerError" hidden></div>' +
+    '<form id="registerForm">' +
+      '<div class="field"><label for="regName">الاسم بالكامل</label>' +
+        '<input id="regName" type="text" placeholder="مثال: يوسف أحمد" required autocomplete="name"></div>' +
+      '<div class="field"><label for="regPhone">رقم الموبايل</label>' +
+        '<input id="regPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" required autocomplete="tel"></div>' +
+      '<div class="field"><label for="regPassword">كلمة المرور</label>' +
+        '<input id="regPassword" type="password" dir="ltr" style="text-align:left" placeholder="6 أحرف على الأقل" required autocomplete="new-password"></div>' +
+      roleFields +
+      '<button class="btn btn-block" type="submit">إنشاء حساب</button>' +
+    "</form>" +
+    demoButtonsHtml() +
+    '<p class="auth-switch">لديك حساب بالفعل؟ <a href="#/login?role=' + role + '">تسجيل الدخول</a></p>' +
+  "</div></div>";
+}
+
+function bindRegister(params) {
+  bindDemoButtons();
+  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
+  $("#registerForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const error = $("#registerError");
+    const fail = msg => { error.textContent = msg; error.hidden = false; };
+    const name = $("#regName").value.trim();
+    const phone = $("#regPhone").value.trim();
+    const password = $("#regPassword").value;
+    if (name.length < 3) return fail("اكتب اسمك بالكامل.");
+    if (!/^01[0-9]{9}$/.test(phone)) return fail("اكتب رقم موبايل مصري صحيح من 11 رقمًا يبدأ بـ01.");
+    if (password.length < 6) return fail("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+    if (db.users.some(u => u.phone === phone)) return fail("هذا الرقم مسجل بالفعل، سجّل دخولك بدلًا من ذلك.");
+
+    const user = {
+      id: role.charAt(0) + Date.now().toString(36) + Math.floor(Math.random() * 1e4),
+      role, name, phone, password
+    };
+    if (role === "student") {
+      user.grade = $("#regGrade").value;
+      user.code = generateStudentCode();
+      user.subscriptions = []; user.watched = []; user.completed = []; user.watchLog = [];
+    } else if (role === "teacher") {
+      user.subject = $("#regSubject").value;
+      user.bio = $("#regBio").value.trim();
+      user.color = subjectInfo(user.subject).color;
+    } else {
+      user.children = [];
+      const code = $("#regChildCode").value.trim().toUpperCase();
+      if (code) {
+        const child = db.users.find(u => u.role === "student" && u.code === code);
+        if (!child) return fail("كود الطالب غير صحيح، تأكد منه أو اتركه فارغًا واربطه لاحقًا.");
+        user.children.push(child.id);
+      }
+    }
+    db.users.push(user);
+    db.sessionUserId = user.id;
+    saveDb();
+    toast(role === "student"
+      ? "تم إنشاء حسابك! كود الطالب الخاص بك: " + user.code
+      : "تم إنشاء حسابك بنجاح، أهلًا بك " + user.name);
+    location.hash = "#/dashboard";
+    render();
+  });
+}
+
+/* ---------- لوحات التحكم ---------- */
+function dashHead(user, subtitle) {
+  return '<section class="dash-head"><div class="container dash-head-inner">' +
+    avatarHtml(user, "avatar-lg") +
+    "<div><h1>أهلًا، " + esc(user.name) + "</h1>" +
+    '<p class="muted" style="margin:0"><span class="badge badge-blue">' + esc(ROLE_LABELS[user.role]) + "</span> " +
+      esc(subtitle || "") + "</p></div>" +
+  "</div></section>";
+}
+function statCard(iconName, value, label) {
+  return '<div class="stat-card"><span class="stat-icon">' + icon(iconName) + "</span>" +
+    "<div><b>" + esc(value) + "</b><span>" + esc(label) + "</span></div></div>";
+}
+function myCourseRow(student, course) {
+  const p = courseProgress(student, course.id);
+  const teacher = userById(course.teacherId);
+  const subj = subjectInfo(course.subject);
+  return '<div class="my-course">' +
+    '<span class="my-course-cover" style="background:' + esc(course.color) + '">' + icon(subj.icon) + "</span>" +
+    '<div class="my-course-main"><b>' + esc(course.title) + "</b>" +
+      '<span class="muted small">' + esc(teacher ? teacher.name : "") + " · " + esc(course.subject) +
+        " · أنجزت " + p.done + " من " + p.total + " درس</span>" +
+      '<div class="progress-row" style="margin-top:7px"><span class="progress">' +
+        '<span class="progress-bar" style="width:' + p.percent + '%"></span></span><b>' + p.percent + "%</b></div>" +
+    "</div>" +
+    '<a class="btn btn-outline btn-sm" href="#/course/' + course.id + '">متابعة</a></div>';
+}
+function recentLessonsHtml(student, limit) {
+  const log = (student.watchLog || []).slice().sort((a, b) => new Date(b.at) - new Date(a.at));
+  const items = log.slice(0, limit || 5).map(entry => {
+    const lesson = db.lessons.find(l => l.id === entry.lessonId);
+    if (!lesson) return "";
+    const course = courseById(lesson.courseId);
+    const done = (student.completed || []).includes(lesson.id);
+    return '<div class="recent-item">' + icon(done ? "check-circle-2" : "play-circle") +
+      '<div style="flex:1;min-width:0"><b>' + esc(lesson.title) + "</b>" +
+      '<div class="muted small">' + esc(course ? course.title : "") + " · " + formatDateTime(entry.at) +
+      (done ? " · منجز" : "") + "</div></div>" +
+      (course ? '<a class="btn btn-ghost btn-sm" href="#/course/' + course.id + "/lesson/" + lesson.id + '">مشاهدة</a>' : "") +
+      "</div>";
+  }).join("");
+  return items || '<p class="muted">لم تشاهد أي درس بعد. ابدأ من <a href="#/courses">كتالوج الكورسات</a>.</p>';
+}
+
+/* --- الطالب --- */
+function viewStudentDashboard(user) {
+  const myCourses = (user.subscriptions || []).map(courseById).filter(Boolean);
+  const watchedCount = (user.watched || []).length;
+  const completedCount = (user.completed || []).length;
+  const totalLessons = myCourses.reduce((s, c) => s + lessonsOf(c.id).length, 0);
+  const overall = totalLessons ? Math.round((completedCount / totalLessons) * 100) : 0;
+
+  return dashHead(user, user.grade || "") +
+  '<div class="container dash-body">' +
+    '<div class="panel"><h2>' + icon("id-card") + " كود الطالب</h2>" +
+      '<p class="muted">شارك هذا الكود مع ولي أمرك ليربط حسابه بك ويتابع تقدمك وكورساتك.</p>' +
+      '<div class="code-box"><code id="studentCode">' + esc(user.code) + "</code>" +
+        '<button class="btn btn-sm" type="button" id="copyCodeBtn">' + icon("copy") + "انسخ الكود</button></div>" +
+    "</div>" +
+    '<div class="stat-grid">' +
+      statCard("book-open", myCourses.length, "كورس مشترك فيه") +
+      statCard("eye", watchedCount, "درس شاهدته") +
+      statCard("check-circle-2", completedCount, "درس أنجزته") +
+      statCard("trending-up", overall + "%", "تقدمك العام") +
+    "</div>" +
+    '<div class="dash-grid">' +
+      '<div class="panel"><div class="section-head" style="margin-bottom:8px"><h2>كورساتي</h2>' +
+        '<a class="btn btn-outline btn-sm" href="#/courses">تصفح المزيد</a></div>' +
+        (myCourses.length ? myCourses.map(c => myCourseRow(user, c)).join("")
+          : '<p class="muted">لم تشترك في أي كورس بعد.</p><a class="btn" href="#/courses">تصفح الكورسات</a>') +
+      "</div>" +
+      '<div class="panel"><h2>آخر دروس شاهدتها</h2>' + recentLessonsHtml(user, 6) + "</div>" +
+    "</div>" +
+  "</div>";
+}
+function bindStudentDashboard(user) {
+  const btn = $("#copyCodeBtn");
+  if (btn) btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(user.code);
+      toast("تم نسخ كود الطالب: " + user.code);
+    } catch (e) {
+      const range = document.createRange();
+      range.selectNodeContents($("#studentCode"));
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      toast("انسخ الكود المحدد الآن: " + user.code);
+    }
+  });
+}
+
+/* --- المدرس --- */
+let editingCourseId = null;
+let selectedCoverColor = COVER_COLORS[0];
+
+function viewTeacherDashboard(user) {
+  const myCourses = db.courses.filter(c => c.teacherId === user.id);
+  const myLessons = db.lessons.filter(l => myCourses.some(c => c.id === l.courseId));
+  const studentIds = new Set();
+  let views = 0;
+  myCourses.forEach(c => studentsOfCourse(c.id).forEach(s => {
+    studentIds.add(s.id);
+    views += (s.watched || []).filter(id => lessonsOf(c.id).some(l => l.id === id)).length;
+  }));
+  const editing = editingCourseId ? courseById(editingCourseId) : null;
+  if (editing && editing.teacherId !== user.id) editingCourseId = null;
+  const formCourse = editingCourseId ? courseById(editingCourseId) : null;
+  if (formCourse) selectedCoverColor = formCourse.color;
+
+  const subjectOptions = SUBJECTS.map(s =>
+    '<option value="' + esc(s.name) + '"' + (formCourse && formCourse.subject === s.name ? " selected" : "") + ">" +
+      esc(s.name) + "</option>").join("");
+  const gradeOptions = GRADES.map(g =>
+    '<option value="' + esc(g) + '"' + (formCourse && formCourse.grade === g ? " selected" : "") + ">" +
+      esc(g) + "</option>").join("");
+  const swatches = COVER_COLORS.map(color =>
+    '<button type="button" class="color-swatch' + (color === selectedCoverColor ? " selected" : "") +
+      '" data-color="' + esc(color) + '" style="background:' + esc(color) + '" aria-label="لون الغلاف ' + esc(color) + '"></button>').join("");
+  const courseOptions = myCourses.map(c =>
+    '<option value="' + c.id + '">' + esc(c.title) + "</option>").join("");
+
+  const manageCourses = myCourses.length ? myCourses.map(course => {
+    const lessons = lessonsOf(course.id);
+    const students = studentsOfCourse(course.id);
+    const courseViews = students.reduce((sum, s) =>
+      sum + (s.watched || []).filter(id => lessons.some(l => l.id === id)).length, 0);
+    const lessonRows = lessons.map(lesson =>
+      "<tr><td>" + esc(lesson.title) + "</td><td>" + formatDuration(lesson.duration) + "</td>" +
+      "<td>" + (lesson.free ? '<span class="badge badge-green">معاينة مجانية</span>' : '<span class="badge badge-gray">للمشتركين</span>') + "</td>" +
+      '<td><button class="btn btn-danger btn-sm" type="button" data-delete-lesson="' + lesson.id + '">' +
+        icon("trash-2") + "حذف</button></td></tr>").join("");
+    return '<div class="manage-course">' +
+      '<div class="manage-course-head">' +
+        '<span class="my-course-cover" style="background:' + esc(course.color) + '">' + icon(subjectInfo(course.subject).icon) + "</span>" +
+        '<div><b>' + esc(course.title) + "</b>" +
+          '<div class="muted small">' + esc(course.subject) + " · " + esc(course.grade) + " · " + esc(course.price) +
+            " جنيه · " + lessons.length + " درس · " + students.length + " طالب · " + courseViews + " مشاهدة</div></div>" +
+        '<div class="manage-actions">' +
+          '<a class="btn btn-ghost btn-sm" href="#/course/' + course.id + '">' + icon("eye") + "معاينة</a>" +
+          '<button class="btn btn-outline btn-sm" type="button" data-edit-course="' + course.id + '">' + icon("pencil") + "تعديل</button>" +
+          '<button class="btn btn-danger btn-sm" type="button" data-delete-course="' + course.id + '">' + icon("trash-2") + "حذف</button>" +
+        "</div></div>" +
+      (lessons.length
+        ? '<div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>الدرس</th><th>المدة</th><th>النوع</th><th></th></tr></thead><tbody>' +
+            lessonRows + "</tbody></table></div>"
+        : '<p class="muted small" style="margin:12px 0 0">لا توجد دروس في هذا الكورس بعد، أضف أول درس من نموذج «درس جديد».</p>') +
+    "</div>";
+  }).join("") : '<p class="muted">لم تنشر أي كورس بعد. أنشئ أول كورس من نموذج «كورس جديد».</p>';
+
+  const subscriberRows = [];
+  myCourses.forEach(course => {
+    studentsOfCourse(course.id).forEach(student => {
+      const lessons = lessonsOf(course.id);
+      const watched = lessons.filter(l => (student.watched || []).includes(l.id)).length;
+      const p = courseProgress(student, course.id);
+      subscriberRows.push("<tr><td><b>" + esc(student.name) + "</b>" +
+        '<div class="muted small" dir="ltr" style="text-align:right">' + esc(student.phone) + "</div></td>" +
+        "<td>" + esc(course.title) + "</td><td>" + watched + " / " + lessons.length + "</td>" +
+        "<td>" + p.percent + "%</td></tr>");
+    });
+  });
+
+  return dashHead(user, user.subject || "") +
+  '<div class="container dash-body">' +
+    '<div class="stat-grid">' +
+      statCard("book-open", myCourses.length, "كورس منشور") +
+      statCard("play-square", myLessons.length, "درس") +
+      statCard("users", studentIds.size, "طالب مشترك") +
+      statCard("eye", views, "مشاهدة دروس") +
+    "</div>" +
+
+    '<div class="dash-grid">' +
+      '<div class="panel" id="courseFormPanel"><h2>' + icon(formCourse ? "pencil" : "plus-circle") + " " +
+          (formCourse ? "تعديل الكورس" : "كورس جديد") + "</h2>" +
+        '<form id="courseForm"><div class="form-grid">' +
+          '<div class="field full"><label for="courseTitle">عنوان الكورس</label>' +
+            '<input id="courseTitle" required placeholder="مثال: رياضيات أولى ثانوي — الترم الأول" value="' +
+              esc(formCourse ? formCourse.title : "") + '"></div>' +
+          '<div class="field"><label for="courseSubject">المادة</label>' +
+            '<select id="courseSubject" required>' + subjectOptions + "</select></div>" +
+          '<div class="field"><label for="courseGrade">الصف الدراسي</label>' +
+            '<select id="courseGrade" required>' + gradeOptions + "</select></div>" +
+          '<div class="field"><label for="coursePrice">السعر (جنيه)</label>' +
+            '<input id="coursePrice" type="number" min="0" step="1" required placeholder="250" value="' +
+              esc(formCourse ? formCourse.price : "") + '"></div>' +
+          '<div class="field"><label>لون الغلاف</label><div class="color-palette" id="colorPalette">' + swatches + "</div></div>" +
+          '<div class="field full"><label for="courseDescription">وصف الكورس</label>' +
+            '<textarea id="courseDescription" rows="3" placeholder="ماذا سيتعلم الطالب في هذا الكورس؟">' +
+              esc(formCourse ? formCourse.description : "") + "</textarea></div>" +
+        "</div>" +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+          '<button class="btn" type="submit">' + (formCourse ? "حفظ التعديلات" : "نشر الكورس") + "</button>" +
+          (formCourse ? '<button class="btn btn-ghost" type="button" id="cancelEditBtn">إلغاء التعديل</button>' : "") +
+        "</div></form></div>" +
+
+      '<div class="panel"><h2>' + icon("plus-circle") + " درس جديد</h2>" +
+        (myCourses.length
+          ? '<form id="lessonForm">' +
+              '<div class="field"><label for="lessonCourse">الكورس</label>' +
+                '<select id="lessonCourse" required>' + courseOptions + "</select></div>" +
+              '<div class="field"><label for="lessonTitle">عنوان الدرس</label>' +
+                '<input id="lessonTitle" required placeholder="مثال: معادلات المستقيم بمعلومية الميل"></div>' +
+              '<div class="field"><label for="lessonUrl">رابط الفيديو (يوتيوب أو MP4)</label>' +
+                '<input id="lessonUrl" type="url" dir="ltr" style="text-align:left" required placeholder="https://www.youtube.com/watch?v=..."></div>' +
+              '<div class="form-grid">' +
+                '<div class="field"><label for="lessonDuration">المدة (دقيقة)</label>' +
+                  '<input id="lessonDuration" type="number" min="1" step="1" required placeholder="35"></div>' +
+                '<div class="field" style="display:flex;align-items:end;padding-bottom:16px">' +
+                  '<label class="check-row"><input type="checkbox" id="lessonFree"> معاينة مجانية</label></div>' +
+              "</div>" +
+              '<button class="btn" type="submit">إضافة الدرس</button></form>'
+          : '<p class="muted">أنشئ كورسًا أولًا، ثم أضف دروسه من هنا.</p>') +
+      "</div>" +
+    "</div>" +
+
+    '<div class="panel"><h2>كورساتي ودروسها</h2>' + manageCourses + "</div>" +
+
+    '<div class="panel"><h2>المشتركون والمشاهدات</h2>' +
+      (subscriberRows.length
+        ? '<div class="table-wrap"><table><thead><tr><th>الطالب</th><th>الكورس</th><th>دروس شاهدها</th><th>التقدم</th></tr></thead><tbody>' +
+            subscriberRows.join("") + "</tbody></table></div>"
+        : '<p class="muted">لا يوجد مشتركون في كورساتك بعد.</p>') +
+    "</div>" +
+  "</div>";
+}
+
+function bindTeacherDashboard(user) {
+  $$("#colorPalette .color-swatch").forEach(btn => btn.addEventListener("click", () => {
+    selectedCoverColor = btn.dataset.color;
+    $$("#colorPalette .color-swatch").forEach(b => b.classList.toggle("selected", b === btn));
+  }));
+
+  const courseForm = $("#courseForm");
+  if (courseForm) courseForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const data = {
+      title: $("#courseTitle").value.trim(),
+      subject: $("#courseSubject").value,
+      grade: $("#courseGrade").value,
+      price: Math.max(0, Number($("#coursePrice").value) || 0),
+      description: $("#courseDescription").value.trim(),
+      color: selectedCoverColor
+    };
+    if (!data.title) { toast("اكتب عنوان الكورس"); return; }
+    if (editingCourseId) {
+      const course = courseById(editingCourseId);
+      if (course && course.teacherId === user.id) Object.assign(course, data);
+      editingCourseId = null;
+      toast("تم حفظ تعديلات الكورس");
+    } else {
+      db.courses.push(Object.assign({ id: nextId(db.courses), teacherId: user.id }, data));
+      toast("تم نشر الكورس «" + data.title + "»");
+    }
+    saveDb();
+    render();
+  });
+  const cancelBtn = $("#cancelEditBtn");
+  if (cancelBtn) cancelBtn.addEventListener("click", () => { editingCourseId = null; render(); });
+
+  const lessonForm = $("#lessonForm");
+  if (lessonForm) lessonForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const courseId = Number($("#lessonCourse").value);
+    const course = courseById(courseId);
+    if (!course || course.teacherId !== user.id) { toast("اختر كورسًا من كورساتك"); return; }
+    const title = $("#lessonTitle").value.trim();
+    const url = $("#lessonUrl").value.trim();
+    const duration = Math.max(1, Number($("#lessonDuration").value) || 0);
+    if (!title || !url) { toast("اكتب عنوان الدرس ورابط الفيديو"); return; }
+    if (!youtubeId(url) && !isMp4(url)) {
+      toast("الرابط يجب أن يكون فيديو يوتيوب أو ملف MP4 مباشر");
+      return;
+    }
+    db.lessons.push({
+      id: nextId(db.lessons), courseId, title, url, duration,
+      free: $("#lessonFree").checked
+    });
+    saveDb();
+    toast("تمت إضافة الدرس «" + title + "»");
+    render();
+  });
+
+  $$("[data-edit-course]").forEach(btn => btn.addEventListener("click", () => {
+    editingCourseId = Number(btn.dataset.editCourse);
+    render();
+    const panel = $("#courseFormPanel");
+    if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  $$("[data-delete-course]").forEach(btn => btn.addEventListener("click", () => {
+    const course = courseById(btn.dataset.deleteCourse);
+    if (!course || course.teacherId !== user.id) return;
+    if (!confirm("حذف كورس «" + course.title + "» وكل دروسه؟ سيختفي من حسابات الطلاب المشتركين.")) return;
+    const lessonIds = lessonsOf(course.id).map(l => l.id);
+    db.courses = db.courses.filter(c => c.id !== course.id);
+    db.lessons = db.lessons.filter(l => l.courseId !== course.id);
+    db.users.forEach(u => {
+      if (u.role !== "student") return;
+      u.subscriptions = (u.subscriptions || []).filter(id => id !== course.id);
+      u.watched = (u.watched || []).filter(id => !lessonIds.includes(id));
+      u.completed = (u.completed || []).filter(id => !lessonIds.includes(id));
+      u.watchLog = (u.watchLog || []).filter(w => !lessonIds.includes(w.lessonId));
+    });
+    if (editingCourseId === course.id) editingCourseId = null;
+    saveDb();
+    toast("تم حذف الكورس");
+    render();
+  }));
+  $$("[data-delete-lesson]").forEach(btn => btn.addEventListener("click", () => {
+    const lesson = db.lessons.find(l => l.id === Number(btn.dataset.deleteLesson));
+    if (!lesson) return;
+    const course = courseById(lesson.courseId);
+    if (!course || course.teacherId !== user.id) return;
+    if (!confirm("حذف درس «" + lesson.title + "»؟")) return;
+    db.lessons = db.lessons.filter(l => l.id !== lesson.id);
+    db.users.forEach(u => {
+      if (u.role !== "student") return;
+      u.watched = (u.watched || []).filter(id => id !== lesson.id);
+      u.completed = (u.completed || []).filter(id => id !== lesson.id);
+      u.watchLog = (u.watchLog || []).filter(w => w.lessonId !== lesson.id);
+    });
+    saveDb();
+    toast("تم حذف الدرس");
+    render();
+  }));
+}
+
+/* --- ولي الأمر --- */
+function viewParentDashboard(user) {
+  const children = (user.children || []).map(userById).filter(Boolean);
+  const childCards = children.map(child => {
+    const childCourses = (child.subscriptions || []).map(courseById).filter(Boolean);
+    const watchedCount = (child.watched || []).length;
+    const completedCount = (child.completed || []).length;
+    const totalLessons = childCourses.reduce((s, c) => s + lessonsOf(c.id).length, 0);
+    const overall = totalLessons ? Math.round((completedCount / totalLessons) * 100) : 0;
+    const log = (child.watchLog || []).slice().sort((a, b) => new Date(b.at) - new Date(a.at));
+    const lastActivity = log.length ? formatDateTime(log[0].at) : "لا يوجد نشاط بعد";
+    const watchedLessons = log.map(entry => {
+      const lesson = db.lessons.find(l => l.id === entry.lessonId);
+      if (!lesson) return "";
+      const course = courseById(lesson.courseId);
+      const done = (child.completed || []).includes(lesson.id);
+      return '<div class="recent-item">' + icon(done ? "check-circle-2" : "eye") +
+        '<div style="flex:1;min-width:0"><b>' + esc(lesson.title) + "</b>" +
+        '<div class="muted small">' + esc(course ? course.title : "") + " · شاهدها " + formatDateTime(entry.at) +
+        (done ? " · أنجزها" : "") + "</div></div></div>";
+    }).join("");
+
+    return '<div class="child-card">' +
+      '<div class="child-head">' + avatarHtml(child, "avatar-lg") +
+        "<div><h3>" + esc(child.name) + "</h3>" +
+        '<span class="muted small">' + esc(child.grade || "") + " · كود الطالب: " +
+          '<b dir="ltr">' + esc(child.code) + "</b></span></div>" +
+        '<span class="spacer"></span>' +
+        '<button class="btn btn-danger btn-sm" type="button" data-unlink="' + esc(child.id) + '">' +
+          icon("unlink") + "إلغاء الربط</button></div>" +
+      '<div class="stat-grid" style="margin:18px 0">' +
+        statCard("book-open", childCourses.length, "كورس مشترك فيه") +
+        statCard("eye", watchedCount, "درس شاهده") +
+        statCard("check-circle-2", completedCount, "درس أنجزه") +
+        statCard("trending-up", overall + "%", "التقدم العام") +
+      "</div>" +
+      '<p class="muted">' + icon("activity") + " آخر نشاط: <b>" + esc(lastActivity) + "</b></p>" +
+      "<h3>كورساته وتقدمه</h3>" +
+      (childCourses.length ? childCourses.map(c => myCourseRow(child, c)).join("")
+        : '<p class="muted">لم يشترك في أي كورس بعد.</p>') +
+      '<h3 style="margin-top:22px">الدروس التي شاهدها</h3>' +
+      (watchedLessons || '<p class="muted">لم يشاهد أي درس بعد.</p>') +
+    "</div>";
+  }).join("");
+
+  return dashHead(user, "متابعة تقدم أبنائك") +
+  '<div class="container dash-body">' +
+    '<div class="panel"><h2>' + icon("link") + " ربط طالب جديد</h2>" +
+      '<p class="muted">اكتب كود الطالب الذي يظهر في حساب ابنك (يبدأ بـSTU-) لربطه بحسابك ومتابعة كورساته وتقدمه. يمكنك ربط أكثر من طالب.</p>' +
+      '<form class="inline-form" id="linkChildForm">' +
+        '<input id="childCodeInput" type="text" placeholder="STU-XXXXXX-XXXXXX" required aria-label="كود الطالب">' +
+        '<button class="btn" type="submit">ربط الطالب</button></form>' +
+      '<div class="form-error" id="linkError" hidden style="margin-top:14px"></div>' +
+    "</div>" +
+    (children.length ? childCards
+      : '<div class="empty-state">' + icon("users") + "<h3>لا يوجد طالب مرتبط بعد</h3>" +
+          "<p>اربط حساب ابنك بكود الطالب الخاص به لتظهر كورساته وتقدمه هنا.</p></div>") +
+  "</div>";
+}
+function bindParentDashboard(user) {
+  $("#linkChildForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const code = $("#childCodeInput").value.trim().toUpperCase();
+    const error = $("#linkError");
+    const child = db.users.find(u => u.role === "student" && u.code === code);
+    if (!child) {
+      error.textContent = "كود الطالب غير صحيح، تأكد من الكود كما يظهر في حساب الطالب.";
+      error.hidden = false;
+      return;
+    }
+    user.children = user.children || [];
+    if (user.children.includes(child.id)) {
+      error.textContent = "هذا الطالب مرتبط بحسابك بالفعل.";
+      error.hidden = false;
+      return;
+    }
+    user.children.push(child.id);
+    saveDb();
+    toast("تم ربط " + child.name + " بحسابك");
+    render();
+  });
+  $$("[data-unlink]").forEach(btn => btn.addEventListener("click", () => {
+    const child = userById(btn.dataset.unlink);
+    if (!confirm("إلغاء ربط " + (child ? child.name : "هذا الطالب") + " بحسابك؟")) return;
+    user.children = (user.children || []).filter(id => id !== btn.dataset.unlink);
+    saveDb();
+    toast("تم إلغاء الربط");
+    render();
+  }));
+}
+
+function viewDashboard() {
+  const user = currentUser();
+  if (!user) return null;
+  if (user.role === "teacher") return viewTeacherDashboard(user);
+  if (user.role === "parent") return viewParentDashboard(user);
+  return viewStudentDashboard(user);
+}
+function bindDashboard() {
+  const user = currentUser();
+  if (!user) return;
+  if (user.role === "teacher") bindTeacherDashboard(user);
+  else if (user.role === "parent") bindParentDashboard(user);
+  else bindStudentDashboard(user);
+}
+
+/* ---------- المواد ---------- */
+function viewSubjects() {
+  const tiles = SUBJECTS.map(s => {
+    const courses = db.courses.filter(c => c.subject === s.name);
+    const lessons = courses.reduce((sum, c) => sum + lessonsOf(c.id).length, 0);
+    return '<a class="subject-tile" href="#/courses?subject=' + encodeURIComponent(s.name) + '">' +
+      '<span class="subject-icon" style="background:' + esc(s.color) + '">' + icon(s.icon) + "</span>" +
+      "<b>" + esc(s.name) + "</b><span>" + courses.length + (courses.length === 1 ? " كورس" : " كورسات") +
+      " · " + lessons + " درس</span></a>";
+  }).join("");
+  return '<section class="page-head"><div class="container">' +
+    "<h1>المواد</h1><p>اختر المادة لتصفح كورساتها المتاحة للثانوية العامة.</p></div></section>" +
+    '<section class="section"><div class="container"><div class="subject-grid">' + tiles + "</div></div></section>";
+}
+
+/* ---------- التوجيه ---------- */
+function parseRoute() {
+  const raw = location.hash.replace(/^#/, "") || "/";
+  const [path, query] = raw.split("?");
+  return { parts: path.split("/").filter(Boolean), params: new URLSearchParams(query || "") };
 }
 
 function render() {
-  renderHeader();
-  const hash = location.hash || "#/";
-  const [path, qs] = hash.slice(1).split("?");
-  const params = new URLSearchParams(qs || "");
-  const parts = path.split("/").filter(Boolean);
-  let html;
-  if (!parts.length) html = viewHome();
-  else if (parts[0] === "courses") html = viewCatalog();
-  else if (parts[0] === "teachers") html = viewTeachers();
-  else if (parts[0] === "course") html = viewCourse(parts[1]);
-  else if (parts[0] === "watch") html = viewWatch(parts[1], parts[2]);
-  else if (parts[0] === "auth") html = viewAuth(params);
-  else if (parts[0] === "student") html = viewStudent();
-  else if (parts[0] === "teacher") html = viewTeacher();
-  else if (parts[0] === "parent") html = viewParent();
-  else html = viewHome();
-  $("#app").innerHTML = html;
-  bind(parts[0] || "home", params);
+  const { parts, params } = parseRoute();
+  const app = $("#app");
+  let html = "";
+  let activeNav = "";
+  let bind = null;
+  let title = "منصة الكورسات — منصة تعليمية للثانوية العامة";
+
+  if (parts.length === 0) {
+    html = viewHome(); activeNav = "home"; bind = bindHome;
+  } else if (parts[0] === "courses") {
+    html = viewCatalog(params); activeNav = "courses";
+    bind = () => bindCatalog(params);
+    title = "الكورسات — منصة الكورسات";
+  } else if (parts[0] === "subjects") {
+    html = viewSubjects(); activeNav = "subjects";
+    title = "المواد — منصة الكورسات";
+  } else if (parts[0] === "teachers") {
+    html = viewTeachers(); activeNav = "teachers";
+    title = "المدرسون — منصة الكورسات";
+  } else if (parts[0] === "course" && parts[1]) {
+    const lessonId = parts[2] === "lesson" ? parts[3] : null;
+    html = viewCourse(parts[1], lessonId); activeNav = "courses";
+    bind = () => bindCourse(parts[1], lessonId);
+    const course = courseById(parts[1]);
+    if (course) title = course.title + " — منصة الكورسات";
+  } else if (parts[0] === "login") {
+    if (currentUser()) { location.hash = "#/dashboard"; return; }
+    html = viewLogin(params); bind = () => bindLogin(params);
+    title = "تسجيل الدخول — منصة الكورسات";
+  } else if (parts[0] === "register") {
+    if (currentUser()) { location.hash = "#/dashboard"; return; }
+    html = viewRegister(params); bind = () => bindRegister(params);
+    title = "إنشاء حساب — منصة الكورسات";
+  } else if (parts[0] === "dashboard") {
+    if (!currentUser()) { location.hash = "#/login"; return; }
+    html = viewDashboard(); bind = bindDashboard;
+    title = "لوحة التحكم — منصة الكورسات";
+  } else {
+    html = '<section class="section"><div class="container"><div class="empty-state">' +
+      icon("compass") + "<h3>الصفحة غير موجودة</h3><p>تأكد من الرابط أو ارجع للرئيسية.</p>" +
+      '<a class="btn" href="#/">الرئيسية</a></div></div></section>';
+  }
+
+  document.title = title;
+  app.innerHTML = html;
+  renderHeader(activeNav);
+  if (bind) bind();
+  refreshIcons();
   window.scrollTo(0, 0);
 }
-$("#headerSearch").onsubmit = (e) => {
+
+$("#headerSearch").addEventListener("submit", e => {
   e.preventDefault();
-  catalogState.q = $("#headerSearchInput").value.trim();
-  location.hash = "#/courses"; render();
-};
+  const q = $("#headerSearchInput").value.trim();
+  location.hash = "#/courses" + (q ? "?q=" + encodeURIComponent(q) : "");
+  if (parseRoute().parts[0] === "courses") render();
+});
+
 window.addEventListener("hashchange", render);
 render();
