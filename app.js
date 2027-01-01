@@ -214,10 +214,10 @@ function renderHeader(activeNav) {
   $$(".main-nav a").forEach(a => a.classList.toggle("active", a.dataset.nav === activeNav));
   const box = $("#headerActions");
   const user = currentUser();
+  document.body.classList.toggle("is-guest", !user);
+  document.body.classList.toggle("is-authed", !!user);
   if (!user) {
-    box.innerHTML =
-      '<a class="btn btn-ghost" href="#/login">دخول</a>' +
-      '<a class="btn" href="#/register">سجّل مجانًا</a>';
+    box.innerHTML = "";
   } else {
     box.innerHTML =
       '<a class="user-chip" href="#/dashboard">' + avatarHtml(user) +
@@ -227,7 +227,7 @@ function renderHeader(activeNav) {
       db.sessionUserId = null;
       saveDb();
       toast("تم تسجيل الخروج");
-      location.hash = "#/";
+      location.hash = "#/login";
       render();
     });
   }
@@ -713,25 +713,91 @@ function bindCourse(courseId, lessonId) {
 }
 
 /* ---------- الدخول والتسجيل ---------- */
-function roleTabsHtml(activeRole, baseHash) {
-  const roles = [
-    { key: "student", label: "طالب", icon: "backpack" },
-    { key: "teacher", label: "مدرس", icon: "presentation" },
-    { key: "parent", label: "ولي أمر", icon: "users" }
-  ];
-  return '<div class="role-tabs" role="tablist">' + roles.map(r =>
-    '<a class="role-tab' + (r.key === activeRole ? " active" : "") + '" href="' + baseHash + "?role=" + r.key + '">' +
-      icon(r.icon) + r.label + "</a>").join("") + "</div>";
+const ROLE_META = {
+  student: {
+    label: "طالب", icon: "backpack", color: "#0f62d6", demoPhone: "01000000001",
+    desc: "كورسات ودروس وتقدمك أول بأول",
+    benefits: [
+      "اشترك في كورسات صفك وابدأ بمعاينة مجانية",
+      "تابع تقدمك وإنجازك درسًا بدرس",
+      "كود طالب خاص يربط به ولي أمرك حسابه"
+    ]
+  },
+  teacher: {
+    label: "مدرس", icon: "presentation", color: "#0d9488", demoPhone: "01000000011",
+    desc: "انشر كورساتك وتابع طلابك",
+    benefits: [
+      "انشر كورساتك ودروسك بالفيديو من لوحتك",
+      "عدّل كورساتك ودروسك في أي وقت",
+      "تابع طلابك المشتركين ومشاهداتهم"
+    ]
+  },
+  parent: {
+    label: "ولي أمر", icon: "users", color: "#b45309", demoPhone: "01000000003",
+    desc: "تابع ابنك بكود الطالب",
+    benefits: [
+      "اربط حسابك بابنك بكود الطالب",
+      "شاهد كورساته وتقدمه في كل كورس",
+      "الدروس التي شاهدها وآخر نشاطه، ويمكنك ربط أكثر من ابن"
+    ]
+  }
+};
+
+function validRole(params) {
+  return ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
 }
 
-function demoButtonsHtml() {
-  return '<div class="demo-box"><h4>أو جرّب بحساب تجريبي بضغطة واحدة</h4>' +
-    '<div class="demo-buttons">' +
-      '<button class="btn btn-outline btn-sm" type="button" data-demo="01000000001">' + icon("backpack") + "طالب تجريبي</button>" +
-      '<button class="btn btn-outline btn-sm" type="button" data-demo="01000000011">' + icon("presentation") + "مدرس تجريبي</button>" +
-      '<button class="btn btn-outline btn-sm" type="button" data-demo="01000000003">' + icon("users") + "ولي أمر تجريبي</button>" +
-    "</div>" +
-    '<p class="muted small center" style="margin-top:12px">كلمة مرور كل الحسابات التجريبية: <b dir="ltr">demo123</b></p></div>';
+function roleCardsHtml(activeRole, mode) {
+  const base = mode === "register" ? "#/register" : "#/login";
+  return '<div class="auth-role-cards" role="tablist" aria-label="اختر نوع الحساب">' +
+    Object.keys(ROLE_META).map(key => {
+      const r = ROLE_META[key];
+      const active = key === activeRole;
+      return '<a class="auth-role-card' + (active ? " active" : "") + '" role="tab" aria-selected="' + active + '"' +
+        ' href="' + base + "?role=" + key + '">' +
+        '<span class="auth-role-icon" style="background:' + esc(r.color) + '">' + icon(r.icon) + "</span>" +
+        "<b>" + r.label + "</b>" +
+        '<span class="auth-role-desc">' + r.desc + "</span></a>";
+    }).join("") + "</div>";
+}
+
+function authModeToggleHtml(role, mode) {
+  return '<div class="auth-mode-toggle" role="tablist" aria-label="تسجيل الدخول أو إنشاء حساب">' +
+    '<a class="' + (mode === "login" ? "active" : "") + '" href="#/login?role=' + role + '">تسجيل الدخول</a>' +
+    '<a class="' + (mode === "register" ? "active" : "") + '" href="#/register?role=' + role + '">حساب جديد</a>' +
+  "</div>";
+}
+
+function passwordFieldHtml(id, placeholder, autocomplete) {
+  return '<div class="field"><label for="' + id + '">كلمة المرور</label>' +
+    '<div class="password-wrap">' +
+      '<input id="' + id + '" type="password" dir="ltr" style="text-align:left" placeholder="' + esc(placeholder) +
+        '" required autocomplete="' + autocomplete + '">' +
+      '<button class="password-toggle" type="button" data-password-toggle="' + id + '"' +
+        ' aria-label="إظهار كلمة المرور" aria-pressed="false">' + icon("eye") + "</button>" +
+    "</div></div>";
+}
+
+function bindPasswordToggles() {
+  $$("[data-password-toggle]").forEach(btn => btn.addEventListener("click", () => {
+    const input = document.getElementById(btn.dataset.passwordToggle);
+    if (!input) return;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.setAttribute("aria-pressed", String(show));
+    btn.setAttribute("aria-label", show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+    btn.innerHTML = icon(show ? "eye-off" : "eye");
+    refreshIcons();
+    input.focus();
+  }));
+}
+
+function demoButtonHtml(role) {
+  const r = ROLE_META[role];
+  return '<div class="demo-box">' +
+    '<button class="btn btn-outline btn-block auth-demo-btn" type="button" data-demo="' + r.demoPhone + '">' +
+      icon(r.icon) + "دخول تجريبي كـ" + r.label + "</button>" +
+    '<p class="muted small center" style="margin:10px 0 0">بيانات تجريبية جاهزة — كلمة مرور الحسابات التجريبية: <b dir="ltr">demo123</b></p></div>';
 }
 
 function bindDemoButtons() {
@@ -746,28 +812,59 @@ function bindDemoButtons() {
   }));
 }
 
+function authPanelHtml(role) {
+  const r = ROLE_META[role];
+  const teachers = db.users.filter(u => u.role === "teacher").length;
+  const students = db.users.filter(u => u.role === "student").length;
+  return '<aside class="auth-panel" aria-label="مزايا حساب ' + r.label + '">' +
+    '<span class="auth-panel-icon" style="background:' + esc(r.color) + '">' + icon(r.icon) + "</span>" +
+    "<h2>حساب " + r.label + "</h2>" +
+    '<ul class="auth-benefits">' +
+      r.benefits.map(b => "<li>" + icon("check-circle-2") + "<span>" + esc(b) + "</span></li>").join("") +
+    "</ul>" +
+    '<div class="auth-stats">' +
+      "<div><b>" + teachers + "</b><span>مدرّس</span></div>" +
+      "<div><b>" + db.courses.length + "</b><span>كورس</span></div>" +
+      "<div><b>" + db.lessons.length + "</b><span>درس فيديو</span></div>" +
+      "<div><b>" + students + "</b><span>طالب</span></div>" +
+    "</div>" +
+    '<p class="auth-panel-note">' + icon("sparkles") +
+      "<span>بيانات تجريبية جاهزة — جرّب المنصة على طول بالدخول التجريبي.</span></p>" +
+  "</aside>";
+}
+
+function authShellHtml(mode, role, heading, sub, errorId, formHtml) {
+  return '<section class="auth-page"><div class="container auth-layout">' +
+    '<div class="auth-card">' +
+      "<h1>" + heading + "</h1>" +
+      '<p class="sub">' + sub + "</p>" +
+      roleCardsHtml(role, mode) +
+      authModeToggleHtml(role, mode) +
+      '<div class="form-error" id="' + errorId + '" hidden></div>' +
+      formHtml +
+      demoButtonHtml(role) +
+    "</div>" +
+    authPanelHtml(role) +
+  "</div></section>";
+}
+
 function viewLogin(params) {
-  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
-  return '<div class="auth-wrap"><div class="auth-card">' +
-    "<h1>تسجيل الدخول</h1>" +
-    '<p class="sub">ادخل برقم موبايلك وكلمة المرور لمتابعة كورساتك.</p>' +
-    roleTabsHtml(role, "#/login") +
-    '<div class="form-error" id="loginError" hidden></div>' +
-    '<form id="loginForm">' +
+  const role = validRole(params);
+  const form =
+    '<form id="loginForm" novalidate>' +
       '<div class="field"><label for="loginPhone">رقم الموبايل</label>' +
         '<input id="loginPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" required autocomplete="tel"></div>' +
-      '<div class="field"><label for="loginPassword">كلمة المرور</label>' +
-        '<input id="loginPassword" type="password" dir="ltr" style="text-align:left" placeholder="••••••••" required autocomplete="current-password"></div>' +
-      '<button class="btn btn-block" type="submit">دخول</button>' +
-    "</form>" +
-    demoButtonsHtml() +
-    '<p class="auth-switch">ليس لديك حساب؟ <a href="#/register?role=' + role + '">سجّل مجانًا</a></p>' +
-  "</div></div>";
+      passwordFieldHtml("loginPassword", "••••••••", "current-password") +
+      '<button class="btn btn-block auth-submit" type="submit">دخول</button>' +
+    "</form>";
+  return authShellHtml("login", role, "تسجيل الدخول",
+    "اختر نوع حسابك وادخل برقم موبايلك وكلمة المرور.", "loginError", form);
 }
 
 function bindLogin(params) {
   bindDemoButtons();
-  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
+  bindPasswordToggles();
+  const role = validRole(params);
   $("#loginForm").addEventListener("submit", e => {
     e.preventDefault();
     const phone = $("#loginPhone").value.trim();
@@ -793,7 +890,7 @@ function bindLogin(params) {
 }
 
 function viewRegister(params) {
-  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
+  const role = validRole(params);
   const subjectOptions = SUBJECTS.map(s =>
     '<option value="' + esc(s.name) + '">' + esc(s.name) + "</option>").join("") +
     '<option value="فيزياء وكيمياء">فيزياء وكيمياء</option>';
@@ -813,29 +910,24 @@ function viewRegister(params) {
           '<input id="regChildCode" type="text" dir="ltr" style="text-align:left" placeholder="STU-XXXXXX-XXXXXX">' +
           '<div class="hint">اربط حسابك بابنك الآن، أو أضف الكود لاحقًا من لوحة التحكم. يمكنك ربط أكثر من طالب.</div></div>';
 
-  return '<div class="auth-wrap"><div class="auth-card">' +
-    "<h1>إنشاء حساب مجاني</h1>" +
-    '<p class="sub">اختر نوع حسابك واملأ بياناتك، وابدأ في دقيقة.</p>' +
-    roleTabsHtml(role, "#/register") +
-    '<div class="form-error" id="registerError" hidden></div>' +
-    '<form id="registerForm">' +
+  const form =
+    '<form id="registerForm" novalidate>' +
       '<div class="field"><label for="regName">الاسم بالكامل</label>' +
         '<input id="regName" type="text" placeholder="مثال: يوسف أحمد" required autocomplete="name"></div>' +
       '<div class="field"><label for="regPhone">رقم الموبايل</label>' +
         '<input id="regPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" required autocomplete="tel"></div>' +
-      '<div class="field"><label for="regPassword">كلمة المرور</label>' +
-        '<input id="regPassword" type="password" dir="ltr" style="text-align:left" placeholder="6 أحرف على الأقل" required autocomplete="new-password"></div>' +
+      passwordFieldHtml("regPassword", "6 أحرف على الأقل", "new-password") +
       roleFields +
-      '<button class="btn btn-block" type="submit">إنشاء حساب</button>' +
-    "</form>" +
-    demoButtonsHtml() +
-    '<p class="auth-switch">لديك حساب بالفعل؟ <a href="#/login?role=' + role + '">تسجيل الدخول</a></p>' +
-  "</div></div>";
+      '<button class="btn btn-block auth-submit" type="submit">إنشاء حساب</button>' +
+    "</form>";
+  return authShellHtml("register", role, "إنشاء حساب مجاني",
+    "اختر نوع حسابك واملأ بياناتك، وابدأ في دقيقة.", "registerError", form);
 }
 
 function bindRegister(params) {
   bindDemoButtons();
-  const role = ["student", "teacher", "parent"].includes(params.get("role")) ? params.get("role") : "student";
+  bindPasswordToggles();
+  const role = validRole(params);
   $("#registerForm").addEventListener("submit", e => {
     e.preventDefault();
     const error = $("#registerError");
@@ -1341,6 +1433,13 @@ function render() {
   let activeNav = "";
   let bind = null;
   let title = "منصة الكورسات — منصة تعليمية للثانوية العامة";
+
+  /* قبل تسجيل الدخول: أول صفحة هي الدخول واختيار الحساب بس.
+     الكورسات والمدرسون والبحث والفوتر يظهروا بعد الدخول. */
+  if (!currentUser() && parts[0] !== "login" && parts[0] !== "register") {
+    if (location.hash !== "#/login") { location.hash = "#/login"; return; }
+    parts[0] = "login";
+  }
 
   if (parts.length === 0) {
     html = viewHome(); activeNav = "home"; bind = bindHome;
